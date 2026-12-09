@@ -13,18 +13,18 @@
     <form method="post" action="/admin/dish">
       <input type="hidden" name="csrf" value="<%= csrf %>">
       <input type="hidden" name="id" value="<%= dish.id || '' %>">
-      <label>Name<input name="name" value="<%= dish.name || '' %>" required></label>
+      <label>Name<input name="name" maxlength="100" pattern=".*\S.*" value="<%= dish.name || '' %>" required></label>
       <label>Category
-        <select name="category">
+        <select name="category" required>
           <% for (const category of categories) { %>
             <option <%= category.name === dish.category ? 'selected' : '' %>><%= category.name %></option>
           <% } %>
         </select>
       </label>
-      <label>Description<input name="description" value="<%= dish.description || '' %>" required></label>
-      <label>Price<input type="number" name="price" min="0" step=".01" value="<%= (dish.price || 0) / 100 %>" required></label>
+      <label>Description<input name="description" maxlength="2000" pattern=".*\S.*" value="<%= dish.description || '' %>" required></label>
+      <label>Price<input name="price" type="text" inputmode="decimal" maxlength="7" pattern="[0-9]{1,4}(\.[0-9]{1,2})?" title="Enter 0 to 9999.99 with up to two decimal places." value="<%= (dish.price || 0) / 100 %>" required></label>
       <label>Photo
-        <select name="photo">
+        <select name="photo" required>
           <% for (const [photo, label] of Object.entries(menuPhotos)) { %>
             <option value="<%= photo %>" <%= photo === dish.photo ? 'selected' : '' %>><%= label %></option>
           <% } %>

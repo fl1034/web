@@ -3,7 +3,7 @@
     <div><h1 id="menu-title">Our menu</h1><p>Choose your dishes for pickup.</p></div>
     <form class="search" action="/menu" role="search">
       <button aria-label="Submit dish search"><%-icon('search')%></button>
-      <input type="search" aria-label="Search dishes" name="q" placeholder="Search dishes..." value="<%=values.q || ''%>">
+      <input type="search" maxlength="100" aria-label="Search dishes" name="q" placeholder="Search dishes..." value="<%=values.q || ''%>">
       <input type="hidden" name="category" value="<%=values.category || ''%>">
     </form>
   </div>

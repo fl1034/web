@@ -5,12 +5,9 @@
     <h1><%=register?'Create an account':'Welcome back'%></h1>
     <p><%=register?'Save your pickup orders and table reservations.':'Sign in to your Oliva account.'%></p>
     <% if(msg){ %><p class="notice errorNotice" role="alert"><%=msg%></p><% } %>
-    <form method="post"><%-token%><input type="hidden" name="next" value="<%=values.next||'/'%>">
-      <% if(register){ %><label>Full name<input name="name" autocomplete="name" value="<%=values.name||''%>" required></label>
-        <label>Phone number<input type="tel" name="phone" autocomplete="tel" value="<%=values.phone||''%>" required></label><% } %>
-      <label>Email address<input type="email" name="email" autocomplete="email" value="<%=values.email||''%>" required></label>
-      <label>Password<input type="password" name="password" autocomplete="<%=register?'new-password':'current-password'%>" minlength="<%=register?8:1%>" maxlength="256" required <%-register?'aria-describedby="password-help"':''%>></label>
-      <% if(register){ %><small id="password-help">Use at least 8 characters.</small><% } %>
+    <form method="post" action="/<%= page %>" data-account-form="<%= page %>">
+      <%- token %><input type="hidden" name="next" value="<%= values.next || '/' %>">
+      <%- include('account-fields', { mode: page, entered: values }) %>
       <button class="primary"><%=register?'Create account':'Sign in'%> <%-icon('arrow-right')%></button>
     </form>
     <div class="switchAuth"><%=register?'Already have an account?':'New to Oliva?'%> <a href="/<%=register?'login':'register'%>?next=<%=encodeURIComponent(values.next||'/')%>"><%=register?'Sign in':'Create an account'%></a></div>

@@ -47,13 +47,19 @@ async function saveCategory({ name, active }) {
 
 async function saveDish(form) {
   const { name, price, description, category, photo, active, id } = form;
+  check(hasText(name, 100), "Enter a dish name of up to 100 characters.");
   check(
-    hasText(name, 100) &&
-      typeof price === "string" &&
-      /^\d{1,4}(?:\.\d{1,2})?$/.test(price) &&
-      hasText(description, 2000) &&
-      Object.hasOwn(menuPhotos, photo),
-    "Check dish details.",
+    hasText(description, 2000),
+    "Enter a dish description of up to 2,000 characters.",
+  );
+  check(
+    typeof price === "string" && /^\d{1,4}(?:\.\d{1,2})?$/.test(price),
+    "Enter a price from 0 to 9999.99 with up to two decimal places.",
+  );
+  check(hasText(category, 100), "Choose a menu category.");
+  check(
+    typeof photo === "string" && Object.hasOwn(menuPhotos, photo),
+    "Choose one of the menu photos.",
   );
   const existingCategory = await queryOne(
     "select name from categories where name=$1",
@@ -63,7 +69,7 @@ async function saveDish(form) {
   const fields = [
     name.trim(),
     category,
-    description,
+    description.trim(),
     Math.round(Number(price) * 100),
     photo,
     Boolean(active),
@@ -122,7 +128,13 @@ const actions = {
 };
 
 async function update(req, res) {
-  if (req.body.id)
+  if (["dish", "table", "category"].includes(req.params.action)) {
+    check(
+      req.body.active === undefined || req.body.active === "on",
+      "Choose a valid availability setting.",
+    );
+  }
+  if (req.body.id || ["order", "booking"].includes(req.params.action))
     check(
       isIntegerInRange(req.body.id, 1, 2147483647),
       "Choose a valid record.",

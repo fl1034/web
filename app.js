@@ -15,6 +15,7 @@ const {
 } = require("./middleware");
 const menu = require("./routes/menu");
 const accounts = require("./routes/accounts");
+const { accountFields, accountForms } = require("./public/account-validation");
 const orders = require("./routes/orders");
 const reservations = require("./routes/reservations");
 const admin = require("./routes/admin");
@@ -23,6 +24,9 @@ function createApp(configure) {
   const app = express();
   app.set("view engine", "ejs");
   Object.assign(app.locals, {
+    accountFields,
+    accountForms,
+    fieldErrors: {},
     money,
     time,
     paymentLabel,

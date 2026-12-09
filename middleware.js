@@ -28,6 +28,11 @@ async function loadSession(req, res, next) {
     req.method !== "POST" || (cookies.oliva_csrf && req.body?.csrf === csrf),
     "Please reload the page and try again.",
   );
+  const fields = req.method === "POST" ? req.body : req.query;
+  check(
+    Object.values(fields || {}).every((value) => typeof value === "string"),
+    "Send each form field only once.",
+  );
   const user =
     cookies.oliva_sid &&
     (await queryOne(
@@ -103,6 +108,22 @@ function handleError(err, req, res, next) {
         next: safeDestination(req.body.next),
       },
     });
+  }
+  if (
+    [
+      "entity.too.large",
+      "parameters.too.many",
+      "entity.parse.failed",
+      "encoding.unsupported",
+      "charset.unsupported",
+    ].includes(err.type)
+  ) {
+    return res
+      .status(err.status)
+      .render("error", {
+        back: errorReturnPath(req),
+        message: "The form could not be read. Check its size and try again.",
+      });
   }
   if (!err.public) console.error(err.message);
   res.status(err.public ? err.status || 400 : 500).render("error", {

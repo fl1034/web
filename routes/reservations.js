@@ -1,5 +1,10 @@
 const { db, queryRows, queryOne } = require("../db");
-const { check, isIntegerInRange, optionalNote } = require("../validation");
+const {
+  check,
+  isIntegerInRange,
+  isCalendarDate,
+  optionalNote,
+} = require("../validation");
 const { renderPage, timeZone, seatingTimes } = require("../restaurant");
 const crypto = require("node:crypto");
 const { DateTime } = require("luxon");
@@ -8,8 +13,7 @@ function bookingStart(form) {
     zone: timeZone,
   });
   check(
-    typeof form.date === "string" &&
-      /^\d{4}-\d\d-\d\d$/.test(form.date) &&
+    isCalendarDate(form.date) &&
       seatingTimes.includes(form.slot) &&
       startsAt.isValid &&
       startsAt > DateTime.now() &&
@@ -37,15 +41,20 @@ async function findSeatings(req, res) {
     localNow.toFormat("HH:mm") >= seatingTimes.at(-1)
       ? localNow.plus({ days: 1 })
       : localNow;
-  const date = form.date || nextServiceDate.toISODate();
-  const guests = form.guests || 2;
+  const date = form.date ?? nextServiceDate.toISODate();
+  const guests = form.guests ?? 2;
   const midnight = DateTime.fromISO(date, { zone: timeZone });
   check(
-    midnight.isValid &&
+    isCalendarDate(date) &&
+      midnight.isValid &&
       midnight.toISODate() === date &&
       date >= localNow.toISODate() &&
       isIntegerInRange(guests, 1, 8),
     "Choose a valid date and party size.",
+  );
+  check(
+    form.slot === undefined || seatingTimes.includes(form.slot),
+    "Choose a seating from the available times.",
   );
   const possible = seatingTimes
     .map((slot) => DateTime.fromISO(date + "T" + slot, { zone: timeZone }))
@@ -76,19 +85,20 @@ async function findSeatings(req, res) {
 async function reserve(req, res) {
   const form = req.body;
   const start = bookingStart(form);
+  const note = optionalNote(form.note);
+  const requestKey = form.requestKey ?? null;
+  check(
+    requestKey === null ||
+      (typeof requestKey === "string" &&
+        /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(requestKey)),
+    "Recheck seating availability.",
+  );
   const id = await db.transaction(async (transaction) => {
     await transaction.query("lock table bookings in share row exclusive mode");
-    const requestKey = form.requestKey ?? null;
-    check(
-      requestKey === null ||
-        (typeof requestKey === "string" &&
-          /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(requestKey)),
-      "Recheck seating availability.",
-    );
     if (!requestKey) {
       const previous = await queryOne(
         "select id from bookings where uid=$1 and start_at=$2 and guests=$3 and status='confirmed' and note is not distinct from $4",
-        [req.user.id, start, form.guests, optionalNote(form.note)],
+        [req.user.id, start, form.guests, note],
         transaction,
       );
       if (previous) return previous.id;
@@ -108,14 +118,7 @@ async function reserve(req, res) {
     check(table, "That time is fully booked. Please choose another.");
     const inserted = await transaction.query(
       "insert into bookings(uid,tid,start_at,guests,status,note,request_key) values($1,$2,$3,$4,'confirmed',$5,$6) returning id",
-      [
-        req.user.id,
-        table.id,
-        start,
-        form.guests,
-        optionalNote(form.note),
-        requestKey,
-      ],
+      [req.user.id, table.id, start, form.guests, note, requestKey],
     );
     return inserted.rows[0].id;
   });

@@ -113,7 +113,8 @@ async function guest() {
   const reg = await client.post("/register", {
     email: "guest" + ++serial + "@example.test",
     password,
-    name: "Guest " + serial,
+    name: "Guest",
+    confirmPassword: password,
     phone: "3065550142",
   });
   assert.equal(reg.status, 303);
@@ -490,4 +491,166 @@ test("staff reservation drill-down excludes cancelled records from service total
     (await admin.get(query + "&status=non-cancelled")).html,
     new RegExp(">#" + id + "</a>"),
   );
+});
+
+test("registration returns field errors, preserves contact details, and requires matching passwords", async () => {
+  const client = session();
+  await client.get("/register");
+  const contact = {
+    name: "Zoë O’Neil",
+    phone: "+1 (306) 555-0100",
+    email: "zoe+pickup@example.test",
+  };
+  const valid = { ...contact, password, confirmPassword: password };
+
+  const bad = await client.post("/register", {
+    name: "123",
+    phone: "call me",
+    email: "two..dots@-example.test",
+    password: "short",
+    confirmPassword: "different",
+  });
+  assert.equal(bad.status, 400);
+  for (const name of Object.keys(valid)) {
+    assert.match(bad.html, new RegExp('id="' + name + '-error">[^<]+</small>'));
+  }
+  assert.doesNotMatch(bad.html, /value="(?:short|different)"/);
+  assert.equal((await client.get("/account")).status, 303);
+
+  const { confirmPassword, ...missing } = valid;
+  const retry = await client.post("/register", missing);
+  assert.equal(retry.status, 400);
+  assert.match(retry.html, /Enter your password again/);
+  assert.match(retry.html, /Zoë O’Neil/);
+  assert.doesNotMatch(retry.html, new RegExp(password));
+  for (const fields of [
+    { phone: "123" },
+    { phone: "1234567890123456" },
+    { phone: "306---555-0100" },
+    { email: "two..dots@example.test" },
+    { email: "one@-example.test" },
+    { password: "        ", confirmPassword: "        " },
+    { confirmPassword: password + "x" },
+  ]) {
+    assert.equal(
+      (await client.post("/register", { ...valid, ...fields })).status,
+      400,
+    );
+  }
+  assert.equal((await client.post("/register", valid)).status, 303);
+  const other = session();
+  await other.get("/register");
+  const duplicate = await other.post("/register", {
+    ...valid,
+    email: valid.email.toUpperCase(),
+  });
+  assert.equal(duplicate.status, 400);
+  assert.match(duplicate.html, /That email is already registered/);
+  assert.equal((await other.get("/account")).status, 303);
+
+  const profile = await client.post("/profile", { name: "李明", phone: "bad" });
+  assert.equal(profile.status, 400);
+  assert.match(profile.html, /id="phone-error">Enter a phone number/);
+  assert.match(profile.html, /value="李明"/);
+  const saved = await client.get("/account?tab=profile");
+  assert.match(saved.html, /Zoë O’Neil/);
+  assert.match(saved.html, /306\) 555-0100/);
+  assert.equal(
+    (await client.post("/profile", { name: "李明", phone: "+81 90-1234-5678" }))
+      .status,
+    303,
+  );
+});
+
+test("invalid quantities, notes, dates and filters produce client errors without changing records", async () => {
+  const client = await guest();
+  const sig = await add(client, 2);
+  for (const fields of [{ set: "0", qty: 3 }, { set: 1 }, { qty: "2.5" }]) {
+    assert.equal((await client.post("/cart/1", fields)).status, 400);
+  }
+  for (const fields of [
+    { note: "x".repeat(401) },
+    { note: "bad\u0000note" },
+    { payment: "unknown" },
+  ]) {
+    assert.equal(
+      (await client.post("/checkout", { sig, ...fields })).status,
+      400,
+    );
+  }
+  assert.equal(field((await client.get("/cart")).html, "sig"), sig);
+  assert.match((await client.get("/account")).html, /No pickup orders yet/);
+  for (const url of [
+    "/reserve?date=",
+    "/reserve?guests=",
+    "/reserve?guests=2&guests=3",
+    "/reserve?date=2099-02-30",
+    "/reserve?slot=25:00",
+    "/menu?q=a&q=b",
+    "/menu?q=" + "x".repeat(101),
+  ]) {
+    assert.equal((await client.get(url)).status, 400, url);
+  }
+  const visit = booking(2, "13:00");
+  for (const fields of [
+    { date: "2099-02-30" },
+    { requestKey: "bad" },
+    { guests: 9 },
+    { note: "x".repeat(401) },
+  ]) {
+    assert.equal(
+      (await client.post("/reserve", { ...visit, ...fields })).status,
+      400,
+    );
+  }
+  assert.match(
+    (await client.get("/account?tab=reservations")).html,
+    /No reservations yet/,
+  );
+});
+
+test("the staff editors reject invalid fields before updating the catalogue or dining room", async () => {
+  const dish = {
+    name: "Validation special",
+    price: "19.50",
+    photo: "toast",
+    category: "Pasta",
+    description: "Fresh pasta",
+    active: "on",
+  };
+  for (const fields of [
+    { name: " " },
+    { description: "x".repeat(2001) },
+    { price: "1e2" },
+    { price: "10000" },
+    { price: "-1" },
+    { price: "1.005" },
+    { photo: "unknown" },
+    { category: "missing" },
+    { active: "false" },
+  ]) {
+    assert.equal(
+      (await admin.post("/admin/dish", { ...dish, ...fields })).status,
+      400,
+    );
+  }
+  assert.doesNotMatch((await admin.get("/menu")).html, /Validation special/);
+  for (const [route, fields] of [
+    ["category", { name: "Pasta", active: "false" }],
+    ["table", { id: 6, seats: 3, active: "false" }],
+    ["table", { seats: 9 }],
+    ["booking", { status: "cancelled" }],
+    ["order", { from: "placed", status: "confirmed" }],
+  ]) {
+    assert.equal((await admin.post("/admin/" + route, fields)).status, 400);
+  }
+  assert.equal(
+    (await admin.get("/admin?tab=orders&date=2026-02-30")).status,
+    400,
+  );
+  assert.equal(
+    (await admin.get("/admin?tab=orders&status=unknown")).status,
+    400,
+  );
+  assert.equal((await admin.get("/admin?tab=orders&id=abc")).status, 400);
 });

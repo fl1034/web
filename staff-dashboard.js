@@ -1,4 +1,10 @@
 const { DateTime } = require("luxon");
+const {
+  check,
+  isCalendarDate,
+  isIntegerInRange,
+  searchText,
+} = require("./validation");
 
 const { orderStages, nextOrderStatuses } = require("./restaurant");
 
@@ -36,6 +42,27 @@ function availableStatuses(record, isOrder, now) {
 module.exports = async function staffDashboard(queryRows, query, zone) {
   const now = DateTime.now().setZone(zone);
   const tab = Object.hasOwn(sections, query.tab) ? query.tab : "overview";
+  const isOrder = tab === "orders";
+  const states = isOrder
+    ? ["active", ...orderStates]
+    : ["non-cancelled", ...bookingStates];
+  check(
+    !query.id || isIntegerInRange(query.id, 1, 2147483647),
+    "Choose a valid record.",
+  );
+  check(
+    !query.status || states.includes(query.status),
+    "Choose a listed status.",
+  );
+  check(
+    !query.date || isCalendarDate(query.date),
+    "Choose a valid calendar date.",
+  );
+  const filters = {
+    status: query.status || "",
+    date: query.date || "",
+    q: searchText(query.q),
+  };
   const day = (value) =>
     DateTime.fromJSDate(new Date(value)).setZone(zone).toISODate();
   const [orders, bookings, tables] = await Promise.all([
@@ -76,15 +103,6 @@ module.exports = async function staffDashboard(queryRows, query, zone) {
     const bucket = days.get(day(order.created));
     if (bucket) bucket.count++;
   }
-  const isOrder = tab === "orders";
-  const states = isOrder
-    ? ["active", ...orderStates]
-    : ["non-cancelled", ...bookingStates];
-  const filters = {
-    status: states.includes(query.status) ? query.status : "",
-    date: typeof query.date === "string" ? query.date : "",
-    q: typeof query.q === "string" ? query.q.trim() : "",
-  };
   const records = isOrder ? orders : bookings;
   const list = records.filter((record) => {
     if (!matchesStatus(record.status, filters.status)) return false;

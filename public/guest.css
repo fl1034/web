@@ -553,3 +553,16 @@
     font-size: 17px;
   }
 }
+
+.guestPage .fieldError {
+  display: block;
+  color: var(--wine);
+  font-size: 0.85rem;
+}
+.guestPage .fieldError:not(:empty) {
+  margin-top: 4px;
+}
+.guestPage form[data-account-form] input[aria-invalid="true"] {
+  border-color: var(--wine);
+  box-shadow: inset 2px 0 var(--wine);
+}

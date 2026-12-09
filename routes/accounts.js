@@ -1,5 +1,6 @@
 const { db, queryRows, queryOne } = require("../db");
-const { check, hasText } = require("../validation");
+const { check } = require("../validation");
+const { validateAccount } = require("../public/account-validation");
 const { renderPage } = require("../restaurant");
 const { cookieOptions, safeDestination } = require("../middleware");
 const crypto = require("node:crypto");
@@ -7,8 +8,16 @@ const argon = require("#oliva-passwords");
 
 const attempts = new Map();
 
+function authPage(req) {
+  return req.path.toLowerCase().replace(/\/$/, "") === "/register"
+    ? "register"
+    : "login";
+}
+
 function accountForm(req, res) {
-  renderPage(res, req.path.slice(1));
+  renderPage(res, authPage(req), {
+    values: { next: safeDestination(req.query.next) },
+  });
 }
 
 function limitSignInAttempts(ip) {
@@ -24,27 +33,26 @@ function limitSignInAttempts(ip) {
 
 async function signInOrRegister(req, res) {
   const form = req.body;
-  const email = String(form.email || "")
-    .trim()
-    .toLowerCase();
+  const page = authPage(req);
   limitSignInAttempts(req.clientAddress || req.ip);
-  check(
-    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) &&
-      typeof form.password === "string" &&
-      form.password.length > 0 &&
-      form.password.length <= 256 &&
-      email.length <= 254,
-    "Enter a valid email and password.",
-  );
+  const values = {
+    name: form.name,
+    phone: form.phone,
+    email: form.email,
+    next: safeDestination(form.next),
+  };
+  const invalid = (fieldErrors) =>
+    renderPage(res.status(400), page, { values, fieldErrors });
+  const errors = validateAccount(page, form);
+  if (Object.keys(errors).length) return invalid(errors);
+
+  const email = form.email.trim().toLowerCase();
   let user = await queryOne("select * from users where email=$1", [email]);
-  if (req.path === "/register") {
-    check(
-      !user &&
-        hasText(form.name, 100) &&
-        hasText(form.phone, 30) &&
-        form.password?.length >= 8,
-      "Use a new email, name, phone, and password of at least eight characters.",
-    );
+  if (page === "register") {
+    const duplicate = {
+      email: "That email is already registered. Sign in to use that account.",
+    };
+    if (user) return invalid(duplicate);
     user = await queryOne(
       "insert into users(email,name,phone,hash) values($1,$2,$3,$4) on conflict(email) do nothing returning id",
       [
@@ -54,7 +62,7 @@ async function signInOrRegister(req, res) {
         await argon.hash(form.password),
       ],
     );
-    check(user, "That email is already registered.");
+    if (!user) return invalid(duplicate);
   } else {
     check(
       user && (await argon.verify(user.hash, form.password)),
@@ -79,13 +87,18 @@ async function logout(req, res) {
 }
 
 async function saveProfile(req, res) {
-  check(
-    hasText(req.body.name, 100) && hasText(req.body.phone, 30),
-    "Enter your name and phone.",
-  );
+  const contactValues = { name: req.body.name, phone: req.body.phone };
+  const fieldErrors = validateAccount("profile", contactValues);
+  if (Object.keys(fieldErrors).length) {
+    return renderPage(res.status(400), "account", {
+      tab: "profile",
+      contactValues,
+      fieldErrors,
+    });
+  }
   await db.query("update users set name=$1,phone=$2 where id=$3", [
-    req.body.name,
-    req.body.phone,
+    contactValues.name.trim(),
+    contactValues.phone.trim(),
     req.user.id,
   ]);
   res.redirect(303, "/account?profile=saved#profile");
@@ -99,6 +112,7 @@ async function account(req, res) {
 
   renderPage(res, "account", {
     tab: activeTab,
+    contactValues: req.user,
     orders: await queryRows(
       "select * from orders where uid=$1 order by id desc",
       [req.user.id],

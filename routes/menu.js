@@ -1,5 +1,5 @@
 const { queryRows, queryOne } = require("../db");
-const { check } = require("../validation");
+const { check, searchText } = require("../validation");
 const { renderPage, seatingTimes, seatingTimeLabel } = require("../restaurant");
 const { gallerySlides } = require("../menu-seed");
 function home(req, res) {
@@ -18,14 +18,16 @@ function home(req, res) {
 }
 
 async function menu(req, res) {
+  const category = searchText(req.query.category);
+  const q = searchText(req.query.q);
   const categories = await queryRows(
     "select name from categories where active order by name",
   );
   const dishes = await queryRows(
     "select d.* from dishes d join categories k on k.name=d.category where k.active and ($1='' or category=$1) and d.name ilike $2 order by d.id",
-    [req.query.category || "", "%" + (req.query.q || "") + "%"],
+    [category, "%" + q.replace(/[\\%_]/g, "\\$&") + "%"],
   );
-  renderPage(res, "menu", { categories, dishes });
+  renderPage(res, "menu", { categories, dishes, values: { category, q } });
 }
 
 async function dish(req, res) {

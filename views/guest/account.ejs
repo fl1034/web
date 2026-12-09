@@ -93,10 +93,9 @@
           <p class="notice" role="status">Your contact details were saved.</p>
         <% } %>
         <p class="fine">Signed in as <%= user.email %></p>
-        <form method="post" action="/profile">
+        <form method="post" action="/profile" data-account-form="profile">
           <%- token %>
-          <label>Full name<input name="name" autocomplete="name" value="<%= user.name %>" required></label>
-          <label>Phone number<input type="tel" name="phone" autocomplete="tel" value="<%= user.phone %>" required></label>
+          <%- include('account-fields', { mode: 'profile', entered: contactValues }) %>
           <button class="primary">Save details</button>
         </form>
       </div>

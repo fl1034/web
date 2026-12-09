@@ -52,6 +52,14 @@ function cart(req, res) {
 }
 
 async function updateCart(req, res) {
+  check(
+    req.body.set === undefined || req.body.set === "1",
+    "Choose a valid cart update.",
+  );
+  check(
+    req.body.set === undefined || req.body.qty !== undefined,
+    "Enter the new quantity.",
+  );
   const qty = Number(req.body.qty ?? 1);
   check(
     isIntegerInRange(req.body.qty ?? 1, 0, 99),

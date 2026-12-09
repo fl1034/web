@@ -1,0 +1,16 @@
+<% for (const name of accountForms[mode]) {
+  const field = accountFields[name];
+  const password = field.type === 'password';
+  const hint = name === 'password' && mode === 'register';
+%>
+  <label for="contact-<%= name %>"><%= field.label %></label>
+  <input id="contact-<%= name %>" name="<%= name %>" type="<%= field.type %>"
+    autocomplete="<%= field.autocomplete || (mode === 'login' ? 'current-password' : 'new-password') %>"
+    maxlength="<%= field.max %>" required
+    <% if (!password) { %>value="<%= typeof entered[name] === 'string' ? entered[name] : '' %>"<% } %>
+    <% if (hint) { %>minlength="8"<% } %>
+    aria-invalid="<%= Boolean(fieldErrors[name]) %>"
+    aria-describedby="<%= hint ? 'password-help ' : '' %><%= name %>-error">
+  <% if (hint) { %><small id="password-help">Use at least 8 characters.</small><% } %>
+  <small class="fieldError" aria-live="polite" id="<%= name %>-error"><%= fieldErrors[name] || '' %></small>
+<% } %>
