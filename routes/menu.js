@@ -1,6 +1,6 @@
 const { queryRows, queryOne } = require("../db");
-const { check, searchText } = require("../validation");
-const { renderPage, seatingTimes, seatingTimeLabel } = require("../restaurant");
+const { searchText } = require("../validation");
+const { renderPage, renderLivePage, seatingTimes, seatingTimeLabel } = require("../restaurant");
 const { gallerySlides } = require("../menu-seed");
 function home(req, res) {
   if ("category" in req.query || "q" in req.query) {
@@ -27,7 +27,7 @@ async function menu(req, res) {
     "select d.* from dishes d join categories k on k.name=d.category where k.active and ($1='' or category=$1) and d.name ilike $2 order by d.id",
     [category, "%" + q.replace(/[\\%_]/g, "\\$&") + "%"],
   );
-  renderPage(res, "menu", { categories, dishes, values: { category, q } });
+  renderLivePage(res, "menu", { categories, dishes, values: { category, q } });
 }
 
 async function dish(req, res) {
@@ -35,8 +35,8 @@ async function dish(req, res) {
     "select d.* from dishes d join categories k on k.name=d.category where d.id=$1 and k.active",
     [req.params.id],
   );
-  check(dish, "Dish unavailable.");
-  renderPage(res, "dish", { dish });
+  if (!dish) throw Object.assign(new Error("Dish unavailable."), { public: true, status: 404 });
+  renderLivePage(res, "dish", { dish });
 }
 
 module.exports = { home, menu, dish };

@@ -1,3 +1,4 @@
+const { createHash } = require("node:crypto");
 const { DateTime } = require("luxon");
 
 const timeZone = process.env.RESTAURANT_ZONE || "America/Regina";
@@ -45,7 +46,19 @@ function renderPage(res, page, data = {}) {
   return res.render("site", { page, ...data });
 }
 
+function renderLivePage(res, page, data, state = data) {
+  const { user, count, csrf } = res.locals;
+  const liveVersion = createHash("sha256")
+    .update(JSON.stringify([page, user?.id, count, csrf, state]))
+    .digest("hex");
+  if (res.req.method === "GET" && res.req.get("X-Oliva-Version") === liveVersion) {
+    return res.status(204).end();
+  }
+  return renderPage(res, page, { ...data, liveVersion });
+}
+
 module.exports = {
+  renderLivePage,
   timeZone,
   orderStages,
   seatingTimes,

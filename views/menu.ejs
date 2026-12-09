@@ -7,11 +7,12 @@
       <input type="hidden" name="category" value="<%=values.category || ''%>">
     </form>
   </div>
-  <div class="chips">
+  <div class="chips" data-live-region="categories">
     <% for (const category of ['', ...categories.map(c => c.name)]) { %>
       <a class="<%= (values.category || '') === category ? 'selected' : '' %>" href="/menu?category=<%=encodeURIComponent(category)%>&amp;q=<%=encodeURIComponent(values.q || '')%>"><%=category || 'All dishes'%></a>
     <% } %>
   </div>
+  <div data-live-region="dishes">
   <div class="grid">
     <% for (const [index, dish] of dishes.entries()) { %>
       <article>
@@ -31,4 +32,5 @@
     <% } %>
   </div>
   <% if (!dishes.length) { %><p>No matching dishes. <a href="/menu">View all dishes</a></p><% } %>
+  </div>
 </section>

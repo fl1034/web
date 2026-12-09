@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="/home.css">
   <% } %>
 </head>
-<body class="<%= page === 'home' ? 'restaurantHome' : '' %>">
+<body <% if (liveVersion) { %>data-live-page="<%= page %>" data-version="<%= liveVersion %>" data-viewer="<%= user?.id || 0 %>"<% } %> class="<%= page === 'home' ? 'restaurantHome' : '' %>">
 <%
   const icon = (name) => '<img class="icon" alt="" src="/icons/'+name+'.svg">';
   const token = '<input type="hidden" name="csrf" value="'+csrf.replace(/[^a-zA-Z0-9-]/g,'')+'">';
@@ -25,7 +25,6 @@
       <% if (page === 'home') { %><a href="#kitchen">Our kitchen</a><% } %>
       <a href="/menu" <%- page === 'menu' ? 'class="current" aria-current="page"' : '' %>>Menu</a>
       <% if (page === 'home') { %><a href="#visit">Visit</a><% } else { %><a href="/reserve">Reservations</a><% } %>
-      <% if (user?.admin) { %><a href="/admin">Admin</a><% } %>
     </nav>
     <div class="tools">
       <a href="<%=user ? '/account' : '/login'%>"><%-icon('circle-user-round')%><%=user ? 'Account' : 'Sign in'%></a>
@@ -42,7 +41,7 @@
   <% } %>
 </main>
 <footer>
-  <span>Oliva Trattoria</span>
+  <span>Oliva Trattoria · <a href="/admin">Staff workspace</a></span>
   <% if (page === 'home') { %><a href="/menu">Order for pickup <%-icon('arrow-up-right')%></a><% } else { %><a href="/reserve">Reserve a table ↗</a><% } %>
 </footer>
 <% if (page === 'home') { %><script defer src="/home-gallery.js"></script><% } %>
@@ -50,5 +49,6 @@
 <% if (['dish','cart','reserve'].includes(page)) { %><script defer src="/steppers.js"></script><% } %>
 <% if (['cart','reserve'].includes(page)) { %><script defer src="/review-changes.js"></script><% } %>
 <% if (['register','login','account'].includes(page)) { %><script defer src="/account-validation.js"></script><% } %>
+<% if (liveVersion) { %><script defer src="/live-updates.js"></script><% } %>
 </body>
 </html>

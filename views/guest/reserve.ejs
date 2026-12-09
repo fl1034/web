@@ -16,6 +16,7 @@
     </form>
     <p id="booking-changes" class="notice" role="status" hidden>Check availability for your new selection.</p>
 
+    <div data-live-region="seatings">
     <section class="times">
       <h3>Available times</h3>
       <p><%= dateLabel %> · Party of <%= guests %> · Local time (<%= zoneLabel %>)</p>
@@ -37,18 +38,18 @@
       <% } %>
     </section>
 
-    <% if (selectedSlot) { %>
+    <% if (selectedSlot || (seatingChanged && user)) { %>
       <div id="selection" class="selectedTime">
-        <strong><%= dateLabel %> at <%= selectedSlot %> · <%= guests %> guests</strong>
+        <strong><%= dateLabel %> at <%= selectedSlot || values.slot %> · <%= guests %> guests</strong>
         <% if (user) { %>
           <form action="/reserve" method="post">
             <%- token %>
-            <input type="hidden" name="requestKey" value="<%= requestKey %>">
+            <input type="hidden" id="booking-key" name="requestKey" value="<%= requestKey %>">
             <input type="hidden" name="date" value="<%= date %>">
             <input type="hidden" name="guests" value="<%= guests %>">
-            <input type="hidden" name="slot" value="<%= selectedSlot %>">
-            <label>Special request <small>(optional)</small><textarea name="note" rows="2" maxlength="400"></textarea></label>
-            <button class="primary">Confirm reservation</button>
+            <input type="hidden" name="slot" value="<%= selectedSlot || values.slot %>">
+            <label>Special request <small>(optional)</small><textarea id="booking-note" name="note" rows="2" maxlength="400"></textarea></label>
+            <button class="primary" <%= selectedSlot ? '' : 'disabled' %>>Confirm reservation</button>
           </form>
         <% } else { %>
           <% const next = '/reserve?' + new URLSearchParams({ date, guests, slot: selectedSlot }); %>
@@ -56,5 +57,6 @@
         <% } %>
       </div>
     <% } %>
+    </div>
   </div>
 </section>

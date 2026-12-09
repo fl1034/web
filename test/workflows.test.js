@@ -73,10 +73,10 @@ async function stop() {
     await exit;
   }
 }
-function session() {
-  const cookies = new Map();
-  async function request(url, fields) {
+function session(cookies = new Map()) {
+  async function request(url, fields, extraHeaders = {}) {
     const headers = {
+      ...extraHeaders,
       cookie: [...cookies].map(([k, v]) => k + "=" + v).join("; "),
     };
     const response = await fetch(origin + url, {
@@ -100,7 +100,7 @@ function session() {
       html: await response.text(),
     };
   }
-  return { get: (url) => request(url), post: request };
+  return { get: (url, headers) => request(url, undefined, headers), post: request };
 }
 function field(html, name) {
   const match = html.match(new RegExp('name="' + name + '" value="([^"]+)"'));
@@ -729,4 +729,68 @@ test("registering from a menu quick-add carries the dish through form errors", a
   const cart = await client.get(signedIn.location);
   assert.match(cart.html, /up to 99 servings/);
   assert.match(cart.html, /id="qty-2"[^>]*value="99"/);
+});
+
+test("staff and customer in one browser stay independent across updates and sign-outs", async () => {
+  const browser = await guest();
+  const reservation = await browser.post("/reserve", booking(2, "15:30"));
+  const id = new URL(reservation.location, origin).searchParams.get("booking");
+  const history = "/account?tab=reservations";
+  const first = await browser.get(history);
+  const version = first.html.match(/data-version="([a-f0-9]+)"/)[1];
+  const poll = { "X-Oliva-Version": version };
+  assert.equal((await browser.get(history, poll)).status, 204);
+
+  assert.match((await browser.get("/admin")).html, /<h1>Staff sign in<\/h1>/);
+  const staffLogin = await browser.post("/login", { email, password });
+  assert.equal(staffLogin.location, "/admin");
+  assert.equal((await browser.get("/admin")).status, 200);
+  assert.equal((await browser.get(history, poll)).status, 204);
+  assert.equal((await browser.post("/admin/booking", { id, status: "cancelled" })).status, 303);
+
+  const update = await browser.get(history, poll);
+  assert.equal(update.status, 200);
+  assert.match(update.html, /class="status">cancelled/);
+  assert.doesNotMatch(update.html, /Cancel booking/);
+
+  await browser.post("/admin/logout", {});
+  assert.equal((await browser.get("/admin")).status, 403);
+  assert.equal((await browser.get(history)).status, 200);
+  await browser.post("/login", { email, password, next: "/admin" });
+  await browser.post("/logout", {});
+  assert.equal((await browser.get(history)).status, 303);
+  assert.equal((await browser.get("/admin")).status, 200);
+});
+
+test("an existing shared staff session moves to the staff workspace", async () => {
+  const current = new Map();
+  const staff = session(current);
+  await staff.get("/login");
+  await staff.post("/login", { email, password });
+  const previous = new Map([["oliva_sid", current.get("oliva_staff_sid")]]);
+  const browser = session(previous);
+
+  assert.equal((await browser.get("/account")).status, 303);
+  assert.equal(previous.get("oliva_sid"), "");
+  assert.equal(previous.get("oliva_staff_sid"), current.get("oliva_staff_sid"));
+  assert.equal((await browser.get("/admin")).status, 200);
+  await browser.post("/admin/logout", {});
+  assert.equal((await browser.get("/admin")).status, 303);
+});
+
+test("a live pickup receipt reports staff changes only to its owner", async () => {
+  const owner = await guest();
+  const other = await guest();
+  const sig = await add(owner);
+  const placed = await owner.post("/checkout", { sig, payment: "test_approved" });
+  const page = await owner.get(placed.location);
+  const poll = { "X-Oliva-Version": page.html.match(/data-version="([a-f0-9]+)"/)[1] };
+  assert.equal((await owner.get(placed.location, poll)).status, 204);
+  await admin.post("/admin/order", { id: orderId(placed), from: "placed", status: "cancelled" });
+  const updated = await owner.get(placed.location, poll);
+  assert.equal(updated.status, 200);
+  assert.match(updated.html, /Refunded · simulated payment/);
+  const unrelated = await other.get(placed.location, poll);
+  assert.match(unrelated.html, /No pickup orders yet/);
+  assert.doesNotMatch(unrelated.html, /Refunded · simulated payment/);
 });

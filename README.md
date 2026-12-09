@@ -12,9 +12,17 @@ By default the app runs embedded PostgreSQL through PGlite and persists data in 
 
 ## Access
 
-The public homepage introduces the restaurant, kitchen, and daily seatings. Visitors can browse and search the pickup menu at `/menu`. Register a customer account to order, reserve and view personal records. To create an administrator, set ADMIN_EMAIL and ADMIN_PASSWORD (at least 12 characters) before starting the server. Choose an unused email. Sign in and open Admin. Remove the seed credentials from the environment after creating the account.
+The public homepage introduces the restaurant, kitchen, and daily seatings. Visitors can browse and search the pickup menu at `/menu`. Register a customer account to order, reserve and view personal records. To create an administrator, set ADMIN_EMAIL and ADMIN_PASSWORD (at least 12 characters) before starting the server. Choose an unused email. Remove the seed credentials from the environment after creating the account.
+
+Sign in as a customer at `/login`. For the staff dashboard, open **Staff workspace** in the footer or go to `/admin`. You can keep both roles open in separate tabs in one browser. Each has its own session and sign-out button.
 
 The menu uses Canadian dollars. Pay at pickup is the default. Demo payments are also available at checkout. Service times use America/Regina by default, configurable through RESTAURANT_ZONE. Tables seat up to eight, with 90-minute bookings beginning every half hour from 11:00 to 20:30.
+
+## Automatic customer updates
+
+To see the two sides of an order, leave the customer's **Account → Pickup orders** open in one tab and change that order's status in the staff dashboard in another. The receipt updates in place. The customer's **Reservations** tab likewise shows a staff cancellation. Both tabs retain their respective sign-ins.
+
+While visible, the order history, reservation history, menu, dish details, cart and seating search check for changes every five seconds. Returning to a tab triggers an immediate check. Unchanged pages receive an empty HTTP 204 response. Changed pages update the affected content while preserving unfinished quantities and notes. A cart price change requires customer review before checkout.
 
 ## Photography
 

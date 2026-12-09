@@ -6,7 +6,12 @@ if ('IntersectionObserver' in window) {
       reveal.unobserve(entry.target);
     }
   }, {threshold:0.18});
-  document.querySelectorAll('.cardphoto, .kitchenGallery, .visit').forEach(photo => {
-    if (photo.getBoundingClientRect().top >= innerHeight) reveal.observe(photo);
-  });
+  function observePhotos() {
+    reveal.disconnect();
+    document.querySelectorAll('.cardphoto, .kitchenGallery, .visit').forEach(photo => {
+      if (photo.getBoundingClientRect().top >= innerHeight) reveal.observe(photo);
+    });
+  }
+  observePhotos();
+  document.addEventListener('oliva:updated', observePhotos);
 }

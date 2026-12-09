@@ -1,5 +1,6 @@
 <a class="crumb" href="/menu">← Continue browsing</a>
 <h1>Your cart</h1>
+<div data-live-region="cart">
 <% if (cartNotice) { %><p class="notice" role="status"><%= cartNotice %></p><% } %>
 <% if (!cart.length) { %>
   <div class="emptyBox">
@@ -53,7 +54,7 @@
         <%- token %>
         <input type="hidden" name="sig" value="<%= sig %>">
         <label>Payment option
-          <select name="payment" aria-describedby="test-payment-help">
+          <select id="cart-payment" name="payment" aria-describedby="test-payment-help">
             <option value="pickup">Pay at pickup</option>
             <optgroup label="Payment simulator">
               <option value="test_approved">Test payment · approved</option>
@@ -62,9 +63,13 @@
           </select>
         </label>
         <small id="test-payment-help">Test payments use no card details and move no money.</small>
-        <label>Order note <small>(optional)</small><textarea name="note" maxlength="400" rows="2"><%= orderNote %></textarea></label>
+        <label>Order note <small>(optional)</small><textarea id="cart-note" name="note" maxlength="400" rows="2"><%= orderNote %></textarea></label>
         <p class="notice" id="cart-changes" role="status" hidden>Update the item quantity to review your new total.</p>
-        <button class="primary" <%= hasUnavailableItems ? 'disabled' : '' %>>Place pickup order <%- icon('arrow-right') %></button>
+        <div id="cart-price-review" class="notice" hidden>
+          <p>The cart has changed. Review the updated items and total before ordering.</p>
+          <button type="button" class="secondary" id="accept-cart">Accept updated cart</button>
+        </div>
+        <button type="submit" class="primary" <%= hasUnavailableItems ? 'data-unavailable disabled' : '' %>>Place pickup order <%- icon('arrow-right') %></button>
       </form>
       <% if (hasUnavailableItems) { %>
         <p class="notice">Remove unavailable items to check out.</p>
@@ -72,3 +77,4 @@
     </aside>
   </div>
 <% } %>
+</div>

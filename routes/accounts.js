@@ -1,10 +1,13 @@
 const { db, queryRows, queryOne } = require("../db");
 const { check } = require("../validation");
 const { validateAccount } = require("../public/account-validation");
-const { renderPage } = require("../restaurant");
+const { renderPage, renderLivePage } = require("../restaurant");
 const { resumeCartAdd } = require("./orders");
 const {
   cookieOptions,
+  customerCookie,
+  staffCookie,
+  staffCookieOptions,
   safeDestination,
   pendingCartAddToken,
 } = require("../middleware");
@@ -68,6 +71,10 @@ async function signInOrRegister(req, res) {
       "Email or password is incorrect.",
     );
   }
+  const staff = page === "login" && existingUser.admin;
+  if (values.next === "/admin" && !staff) {
+    return invalid({ email: "Use a staff account to open the staff dashboard." });
+  }
   const sid = crypto.randomUUID();
   const destination = await db.transaction(async (transaction) => {
     let user = existingUser;
@@ -79,7 +86,7 @@ async function signInOrRegister(req, res) {
       );
       if (!user) return null;
     }
-    const token = pendingCartAddToken(values.next);
+    const token = !staff && pendingCartAddToken(values.next);
     const next = token
       ? await resumeCartAdd(transaction, user.id, res.locals.csrf, token)
       : values.next;
@@ -90,16 +97,21 @@ async function signInOrRegister(req, res) {
     return next;
   });
   if (!destination) return invalid(duplicateEmail);
-  res.cookie("oliva_sid", sid, { ...cookieOptions, maxAge: 604800000 });
-  res.redirect(303, destination);
+  res.cookie(staff ? staffCookie : customerCookie, sid, {
+    ...(staff ? staffCookieOptions : cookieOptions),
+    maxAge: 604800000,
+  });
+  res.redirect(303, staff ? "/admin" : destination);
 }
 
 async function logout(req, res) {
-  await db.query("delete from sessions where token=$1", [
-    (req.headers.cookie || "").match(/oliva_sid=([^;]+)/)?.[1],
-  ]);
-  res.clearCookie("oliva_sid");
-  res.redirect(303, "/");
+  await db.query("delete from sessions where token=$1", [req.sessionToken]);
+  const staff = req.user.admin;
+  res.clearCookie(
+    staff ? staffCookie : customerCookie,
+    staff ? staffCookieOptions : cookieOptions,
+  );
+  res.redirect(303, staff ? "/login?next=/admin" : "/");
 }
 
 async function saveProfile(req, res) {
@@ -126,18 +138,20 @@ async function account(req, res) {
   if (booking) activeTab = "reservations";
   else if (profile) activeTab = "profile";
 
-  renderPage(res, "account", {
-    tab: activeTab,
-    contactValues: req.user,
-    orders: await queryRows(
+  const data = { tab: activeTab, contactValues: req.user };
+  if (activeTab === "profile") return renderPage(res, "account", data);
+  if (activeTab === "reservations") {
+    data.bookings = await queryRows(
+      "select *, (status='confirmed' and start_at>now()) as cancellable from bookings where uid=$1 order by start_at desc,id desc",
+      [req.user.id],
+    );
+  } else {
+    data.orders = await queryRows(
       "select * from orders where uid=$1 order by id desc",
       [req.user.id],
-    ),
-    bookings: await queryRows(
-      "select * from bookings where uid=$1 order by start_at desc",
-      [req.user.id],
-    ),
-  });
+    );
+  }
+  renderLivePage(res, "account", data);
 }
 
 async function seedAdmin() {

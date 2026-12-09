@@ -1,5 +1,7 @@
 # Oliva Trattoria documentation
 
+Staff and customer sign-ins now work in two tabs of the same browser. Customer pages reflect staff changes automatically. The setup and two-tab demonstration are in [Automatic customer updates](../README.md#automatic-customer-updates).
+
 | Document | What it covers | Read online | Download |
 | --- | --- | --- | --- |
 | Project guide | Architecture, database design, customer and staff workflows, screenshots, setup and demonstration instructions | [Markdown](project-guide.md) | [PDF](Oliva-Trattoria-Project-Guide.pdf) |

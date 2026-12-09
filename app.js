@@ -27,6 +27,7 @@ function createApp(configure) {
     accountFields,
     accountForms,
     fieldErrors: {},
+    liveVersion: "",
     money,
     time,
     paymentLabel,
@@ -57,6 +58,7 @@ function createApp(configure) {
 
   app.use("/admin", requireAdmin);
   app.get("/admin", admin.dashboard);
+  app.post("/admin/logout", accounts.logout);
   app.post("/admin/:action", admin.update);
   app.use(handleError);
   return app;

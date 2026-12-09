@@ -2,11 +2,11 @@
 <section class="authLayout">
   <div class="authPhoto"><img src="/dining-room.jpg" alt="Warmly lit tables in a restaurant dining room"><span class="photoSignature" aria-hidden="true">Oliva</span></div>
   <div class="authForm">
-    <h1><%=register?'Create an account':'Welcome back'%></h1>
+    <h1><%=values.next === '/admin' ? 'Staff sign in' : register ? 'Create an account' : 'Welcome back'%></h1>
     <% if (values.next?.startsWith('/cart?add=')) { %>
       <p>Your selected dish and quantity will be added to your cart when you <%= register ? 'create your account' : 'sign in' %>.</p>
     <% } else { %>
-      <p><%=register?'Save your pickup orders and table reservations.':'Sign in to your Oliva account.'%></p>
+      <p><%=values.next === '/admin' ? 'Sign in to the restaurant dashboard.' : register ? 'Save your pickup orders and table reservations.' : 'Sign in to your Oliva account.'%></p>
     <% } %>
     <% if(msg){ %><p class="notice errorNotice" role="alert"><%=msg%></p><% } %>
     <form method="post" action="/<%= page %>" data-account-form="<%= page %>">
@@ -14,6 +14,6 @@
       <%- include('account-fields', { mode: page, entered: values }) %>
       <button class="primary"><%=register?'Create account':'Sign in'%> <%-icon('arrow-right')%></button>
     </form>
-    <div class="switchAuth"><%=register?'Already have an account?':'New to Oliva?'%> <a href="/<%=register?'login':'register'%>?next=<%=encodeURIComponent(values.next||'/')%>"><%=register?'Sign in':'Create an account'%></a></div>
+    <% if (values.next !== '/admin') { %><div class="switchAuth"><%=register?'Already have an account?':'New to Oliva?'%> <a href="/<%=register?'login':'register'%>?next=<%=encodeURIComponent(values.next||'/')%>"><%=register?'Sign in':'Create an account'%></a></div><% } %>
   </div>
 </section>

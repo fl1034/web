@@ -1,6 +1,6 @@
 const { db, queryRows, queryOne } = require("../db");
 const { check, isIntegerInRange, optionalNote } = require("../validation");
-const { renderPage } = require("../restaurant");
+const { renderLivePage } = require("../restaurant");
 const crypto = require("node:crypto");
 const cartSql = `select d.*, c.qty, k.active, u.cart_revision
    from cart c
@@ -43,7 +43,7 @@ async function showCart(
   { declined = false, orderNote = "", cartNotice = "" } = {},
 ) {
   const cart = await queryRows(cartSql, [userId]);
-  renderPage(res, "cart", {
+  renderLivePage(res, "cart", {
     cart,
     cartNotice,
     sig: cartSignature(cart),
@@ -52,7 +52,7 @@ async function showCart(
     hasUnavailableItems: cart.some((item) => !item.available || !item.active),
     declined,
     orderNote,
-  });
+  }, cart);
 }
 
 function cart(req, res) {

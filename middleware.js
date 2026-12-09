@@ -25,7 +25,12 @@ const safeDestination = (path) =>
     ? path
     : "/";
 
+const customerCookie = "oliva_sid";
+const staffCookie = "oliva_staff_sid";
+const staffCookieOptions = { ...cookieOptions, path: "/admin" };
+
 async function loadSession(req, res, next) {
+  res.set("Cache-Control", "private, no-store");
   const cookies = Object.fromEntries(
     (req.headers.cookie || "").split(";").map((s) => s.trim().split("=")),
   );
@@ -40,12 +45,22 @@ async function loadSession(req, res, next) {
     Object.values(fields || {}).every((value) => typeof value === "string"),
     "Send each form field only once.",
   );
-  const user =
-    cookies.oliva_sid &&
-    (await queryOne(
-      "select u.id,u.name,u.email,u.phone,u.admin from sessions s join users u on u.id=s.uid where token=$1 and expires>now()",
-      [cookies.oliva_sid],
-    ));
+  const staffRoute = /^\/admin(?:\/|$)/i.test(req.path);
+  const cookie =
+    staffRoute && cookies[staffCookie] ? staffCookie : customerCookie;
+  req.sessionToken = cookies[cookie];
+  let user = req.sessionToken && await queryOne(
+    "select u.id,u.name,u.email,u.phone,u.admin,s.expires from sessions s join users u on u.id=s.uid where token=$1 and expires>now()",
+    [req.sessionToken],
+  );
+  if (user?.admin && cookie === customerCookie) {
+    res.cookie(staffCookie, req.sessionToken, {
+      ...staffCookieOptions,
+      expires: new Date(user.expires),
+    });
+    res.clearCookie(customerCookie, cookieOptions);
+    if (!staffRoute) user = null;
+  }
   const cartCount = user
     ? await queryOne(
         "select coalesce(sum(qty),0) as total from cart where uid=$1",
@@ -81,6 +96,9 @@ function requireUser(req, res, next) {
 
 function requireAdmin(req, res, next) {
   if (!req.user.admin) {
+    if (req.method === "GET" && req.path === "/") {
+      return renderPage(res.status(403), "login", { values: { next: "/admin" } });
+    }
     throw Object.assign(new Error("Administrator access required."), {
       public: true,
       status: 403,
@@ -91,7 +109,7 @@ function requireAdmin(req, res, next) {
 
 function errorReturnPath(req) {
   const path = req.path;
-  if (path.startsWith("/admin")) return req.user?.admin ? "/admin" : "/account";
+  if (path.startsWith("/admin")) return req.user?.admin ? "/admin" : "/login?next=/admin";
   if (path.startsWith("/reserve")) return "/reserve";
   if (path === "/checkout" || path.startsWith("/cart")) return "/cart";
   if (path.startsWith("/cancel") || path === "/profile") return "/account";
@@ -141,6 +159,9 @@ function handleError(err, req, res, next) {
 
 module.exports = {
   cookieOptions,
+  customerCookie,
+  staffCookie,
+  staffCookieOptions,
   safeDestination,
   pendingCartAddToken,
   loadSession,

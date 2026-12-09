@@ -5,7 +5,7 @@ const {
   isCalendarDate,
   optionalNote,
 } = require("../validation");
-const { renderPage, timeZone, seatingTimes } = require("../restaurant");
+const { renderLivePage, timeZone, seatingTimes } = require("../restaurant");
 const crypto = require("node:crypto");
 const { DateTime } = require("luxon");
 function bookingStart(form) {
@@ -70,16 +70,16 @@ async function findSeatings(req, res) {
   const availableSlots = offered.map((r) =>
     DateTime.fromJSDate(new Date(r.start)).setZone(timeZone).toFormat("HH:mm"),
   );
-  renderPage(res, "reserve", {
+  const seating = {
     date,
     guests,
     availableSlots,
     selectedSlot: availableSlots.includes(form.slot) ? form.slot : "",
     seatingChanged: Boolean(form.slot && !availableSlots.includes(form.slot)),
     dateLabel: midnight.toFormat("ccc, LLL d"),
-    requestKey: crypto.randomUUID(),
     zoneLabel: midnight.offsetNameShort,
-  });
+  };
+  renderLivePage(res, "reserve", { ...seating, requestKey: crypto.randomUUID() }, seating);
 }
 
 async function reserve(req, res) {
