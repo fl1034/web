@@ -1,0 +1,12 @@
+<a class="crumb" href="/menu">← Menu</a>
+<section class="product">
+  <img class="productPhoto" src="/<%=dish.photo%>.jpg" alt="<%=dish.name%>">
+  <div class="productInfo"><a class="eyebrow" href="/menu?category=<%=encodeURIComponent(dish.category)%>"><%=dish.category%></a>
+    <h1><%=dish.name%></h1><p class="ingredients"><%=dish.description%></p>
+    <div class="priceLine"><strong><%=money(dish.price)%></strong><span>Per serving</span></div>
+    <form method="post" action="/cart/<%=dish.id%>"><%-token%>
+      <%- include('../stepper',{id:'dish-quantity',label:'Quantity',name:'qty',min:1,max:99,value:1}) %>
+      <button class="primary" <%=dish.available?'':'disabled'%>><%-icon('shopping-bag')%><%=dish.available?'Add to cart':'Currently unavailable'%></button>
+    </form><p class="fine"><%-icon('store')%> Pickup at Oliva Trattoria</p>
+  </div>
+</section>

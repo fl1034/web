@@ -1,0 +1,73 @@
+<a class="crumb" href="/menu">← Continue browsing</a>
+<h1>Your cart</h1>
+<% if (!cart.length) { %>
+  <div class="emptyBox">
+    <%- icon('shopping-bag') %>
+    <h2>Your bag is empty</h2>
+    <p>Choose a dish to start your pickup order.</p>
+    <a class="primary" href="/menu">Browse the menu →</a>
+  </div>
+<% } else { %>
+  <div class="checkoutGrid">
+    <section class="cartItems" aria-label="Cart items">
+      <% for (const dish of cart) { %>
+        <article class="cartRow">
+          <img src="/<%= dish.photo %>.jpg" alt="">
+          <div class="cartData">
+            <span class="eyebrow"><%= dish.category %></span>
+            <h2><a href="/dish/<%= dish.id %>"><%= dish.name %></a></h2>
+            <p><%= money(dish.price) %> each <%= dish.available && dish.active ? '' : '· Unavailable' %></p>
+            <form class="inlineForm" method="post" action="/cart/<%= dish.id %>">
+              <%- token %>
+              <input type="hidden" name="set" value="1">
+              <%- include('../stepper', { id: 'qty-' + dish.id, label: 'Quantity', name: 'qty', min: 0, max: 99, value: dish.qty }) %>
+              <button class="textBtn">Update</button>
+            </form>
+          </div>
+          <div class="lineTotal">
+            <b><%= money(dish.qty * dish.price) %></b>
+            <form method="post" action="/cart/<%= dish.id %>">
+              <%- token %>
+              <input type="hidden" name="qty" value="0">
+              <button aria-label="Remove <%= dish.name %>" class="textBtn">Remove</button>
+            </form>
+          </div>
+        </article>
+      <% } %>
+    </section>
+
+    <aside class="receipt">
+      <span class="eyebrow">Pickup order</span>
+      <h2>Order summary</h2>
+      <dl>
+        <dt>Items</dt><dd><%= quantity %></dd>
+        <dt>Collection</dt><dd>Restaurant pickup</dd>
+      </dl>
+      <div class="total"><span>Total</span><b><%= money(total) %></b></div>
+      <% if (declined) { %>
+        <p class="notice errorNotice" role="alert">Test payment declined. Your cart is saved. Choose the approved test payment or pay at pickup to continue.</p>
+      <% } %>
+
+      <form method="post" action="/checkout">
+        <%- token %>
+        <input type="hidden" name="sig" value="<%= sig %>">
+        <label>Payment option
+          <select name="payment" aria-describedby="test-payment-help">
+            <option value="pickup">Pay at pickup</option>
+            <optgroup label="Payment simulator">
+              <option value="test_approved">Test payment · approved</option>
+              <option value="test_declined" <%= declined ? 'selected' : '' %>>Test payment · declined</option>
+            </optgroup>
+          </select>
+        </label>
+        <small id="test-payment-help">Test payments use no card details and move no money.</small>
+        <label>Order note <small>(optional)</small><textarea name="note" maxlength="400" rows="2"><%= orderNote %></textarea></label>
+        <p class="notice" id="cart-changes" role="status" hidden>Update the item quantity to review your new total.</p>
+        <button class="primary" <%= hasUnavailableItems ? 'disabled' : '' %>>Place pickup order <%- icon('arrow-right') %></button>
+      </form>
+      <% if (hasUnavailableItems) { %>
+        <p class="notice">Remove unavailable items to check out.</p>
+      <% } %>
+    </aside>
+  </div>
+<% } %>

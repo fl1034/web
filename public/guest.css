@@ -1,0 +1,555 @@
+.guestPage {
+  padding: clamp(22px, 4vw, 56px) 0;
+  min-height: 60vh;
+  overflow-wrap: anywhere;
+}
+.guestPage h1,
+.guestPage h2,
+.guestPage h3 {
+  margin: 0;
+  color: var(--ink);
+  letter-spacing: -0.025em;
+}
+.guestPage h1 {
+  font: 800 clamp(40px, 5.2vw, 76px)/0.98 var(--board);
+  text-transform: uppercase;
+}
+.guestPage h2 {
+  font: 800 clamp(28px, 3vw, 40px)/1 var(--board);
+  text-transform: none;
+}
+.guestPage h3 {
+  font: 800 26px/1.15 var(--board);
+}
+.guestPage p {
+  margin: 10px 0 18px;
+}
+.guestPage form {
+  margin: 0;
+}
+.guestPage label {
+  font-size: 14px;
+  margin: 14px 0 5px;
+}
+.guestPage input:not([type="hidden"]):not([type="number"]),
+.guestPage textarea {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  padding: 11px 12px;
+  border: 1px solid #a7a4a1;
+  background: var(--surface);
+  border-radius: 4px;
+  font: inherit;
+  color: var(--ink);
+}
+.guestPage textarea {
+  resize: vertical;
+}
+.guestPage small,
+.fine,
+.priceLine span,
+.cartData p,
+.switchAuth,
+.times p {
+  color: #655e58;
+  font-size: 14px;
+}
+.guestPage .primary,
+.guestPage .secondary {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  font-weight: 600;
+  border-radius: 4px;
+  font-size: 15px;
+  text-decoration: none;
+}
+.guestPage .primary {
+  background: var(--wine);
+  color: white;
+  border: 1px solid var(--wine);
+}
+.primary .icon {
+  filter: invert(1);
+}
+.guestPage .primary:hover {
+  background: var(--wine-dark);
+}
+.guestPage button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.guestPage .secondary {
+  color: var(--wine);
+  border: 1px solid var(--wine);
+  background: transparent;
+}
+.guestPage .eyebrow,
+.crumb {
+  display: inline-block;
+  color: var(--clay);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+}
+.crumb {
+  letter-spacing: 0.25px;
+  text-transform: none;
+  font-size: 14px;
+  margin-bottom: 20px;
+}
+.authLayout,
+.product,
+.reservation,
+.checkoutGrid,
+.accountGrid {
+  display: grid;
+  align-items: start;
+  gap: clamp(24px, 4.5vw, 72px);
+}
+.authLayout {
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+  max-width: 960px;
+  margin: auto;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  gap: 0;
+}
+.authPhoto,
+.room {
+  position: relative;
+  overflow: hidden;
+}
+.authPhoto {
+  align-self: stretch;
+  min-height: 470px;
+}
+.authPhoto img,
+.room img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.photoSignature {
+  position: absolute;
+  bottom: 18px;
+  left: 24px;
+  color: white;
+  font:
+    italic 62px Play,
+    Georgia;
+  text-shadow: 0 2px 10px #302018;
+}
+.authForm {
+  padding: clamp(22px, 3.4vw, 56px);
+}
+.authForm h1 {
+  font-size: clamp(38px, 4vw, 60px);
+}
+.authForm .primary,
+.productInfo .primary,
+.receipt .primary {
+  width: 100%;
+  margin-top: 18px;
+}
+.switchAuth {
+  border-top: 1px solid var(--rule);
+  padding-top: 18px;
+  margin-top: 22px;
+}
+.switchAuth a,
+.emptyBox a {
+  color: var(--wine);
+  font-weight: 600;
+}
+.product {
+  grid-template-columns: 1.2fr 1fr;
+  align-items: center;
+}
+.productPhoto {
+  width: 100%;
+  height: clamp(360px, 36vw, 550px);
+  object-fit: cover;
+  border-radius: 3px;
+}
+.productInfo {
+  max-width: 480px;
+}
+.productInfo h1 {
+  margin: 10px 0;
+}
+.productInfo .ingredients {
+  font:
+    italic clamp(20px, 2vw, 28px)/1.4 Play,
+    Georgia;
+}
+.priceLine,
+.ticketHead,
+.receiptLine,
+.total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.priceLine {
+  justify-content: flex-start;
+  padding: 18px 0;
+  border-block: 1px solid var(--rule);
+}
+.priceLine strong {
+  font-size: 24px;
+}
+.fine .icon {
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.checkoutGrid {
+  grid-template-columns: 1.5fr minmax(280px, 0.85fr);
+  margin-top: 26px;
+}
+.cartItems {
+  border-top: 3px solid var(--wine);
+}
+.cartRow {
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  padding: 20px 0;
+  display: grid;
+  gap: 18px;
+  grid-template-columns: 100px 1fr auto;
+}
+.cartRow > img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.cartData h2 {
+  font-size: 28px;
+}
+.cartData h2 a {
+  text-decoration: none;
+}
+.cartData p {
+  margin: 4px 0;
+}
+.inlineForm {
+  display: flex;
+  gap: 12px;
+  align-items: end;
+  flex-wrap: wrap;
+}
+.numberField label {
+  margin-top: 0;
+}
+.inlineForm .numberField {
+  margin: 4px 0 0;
+}
+.textBtn {
+  padding: 8px 0;
+  background: transparent;
+  text-decoration: underline;
+  color: var(--wine);
+}
+.lineTotal {
+  text-align: right;
+}
+.receipt,
+.orderTicket,
+.emptyBox,
+.errorCard {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  padding: clamp(18px, 2.5vw, 36px);
+}
+.receipt {
+  border-top: 5px solid var(--clay);
+}
+.receipt h2 {
+  margin: 6px 0 20px;
+}
+.guestPage dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  font-size: 15px;
+}
+.guestPage dd {
+  margin: 0;
+  text-align: right;
+}
+.total {
+  border-top: 2px dotted var(--rule);
+  padding-top: 14px;
+  margin-top: 14px;
+  font-size: 19px;
+}
+.emptyBox {
+  margin-top: 20px;
+  text-align: center;
+  padding: 40px 20px;
+}
+.emptyBox > .icon {
+  width: 32px;
+  height: 32px;
+  margin-bottom: 12px;
+}
+.reservation {
+  grid-template-columns: 0.95fr 1.05fr;
+  gap: 0;
+  border: 1px solid var(--rule);
+  background: var(--surface);
+}
+.room {
+  align-self: stretch;
+  min-height: 460px;
+}
+.room > div {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 70px 28px 28px;
+  color: white;
+  background: linear-gradient(transparent, #211c18db);
+}
+.room .eyebrow,
+.room h1 {
+  color: white;
+}
+.room p {
+  margin-bottom: 0;
+}
+.bookingForm {
+  padding: clamp(18px, 3vw, 44px);
+}
+.bookingSearch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 16px;
+  align-items: start;
+}
+.bookingSearch .numberField {
+  margin: 0;
+}
+.bookingSearch .secondary {
+  grid-column: 1/-1;
+  margin-top: 12px;
+}
+.times {
+  border-top: 1px solid var(--rule);
+  margin-top: 24px;
+  padding-top: 20px;
+}
+.slotGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+  gap: 7px;
+}
+.slot {
+  justify-content: center;
+  color: var(--wine);
+  background: transparent;
+  border: 1px solid var(--control-line);
+  padding: 8px 4px;
+}
+.slot[aria-pressed="true"] {
+  background: var(--wine);
+  color: white;
+}
+.selectedTime {
+  border-top: 2px solid var(--clay);
+  margin-top: 20px;
+  padding-top: 16px;
+}
+.selectedTime .primary,
+.errorCard .primary,
+.orderTicket .primary {
+  margin-top: 12px;
+}
+.accountGrid {
+  grid-template-columns: minmax(210px, 0.5fr) minmax(0, 1.5fr);
+  max-width: 1080px;
+  margin: auto;
+}
+.accountNav {
+  border-top: 4px solid var(--wine);
+  padding-top: 20px;
+}
+.accountNav h1 {
+  font-size: 38px;
+  margin: 8px 0 24px;
+}
+.accountNav nav {
+  display: grid;
+  gap: 3px;
+}
+.accountNav nav a {
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--wine);
+}
+.accountNav nav a[aria-current] {
+  background: var(--inset);
+  border-left: 3px solid var(--clay);
+}
+.accountNav form {
+  margin: 14px 12px;
+}
+.accountBody > h2 {
+  margin-bottom: 16px;
+}
+.orderTicket {
+  border-top: 3px solid var(--wine);
+  margin-bottom: 18px;
+}
+.ticketHead {
+  align-items: center;
+}
+.ticketHead h3 {
+  margin-top: 5px;
+}
+.status {
+  padding: 5px 10px;
+  background: #f0e5e6;
+  border: 1px solid #d5bfc3;
+  color: var(--wine);
+  font-size: 12px;
+  border-radius: 20px;
+  text-transform: capitalize;
+}
+.receiptLine {
+  padding-top: 8px;
+}
+.receiptLine b {
+  color: #655e58;
+  margin-right: 6px;
+}
+.progress {
+  display: flex;
+  list-style: none;
+  padding: 0;
+  margin: 24px 0 0;
+  gap: 4px;
+}
+.progress li {
+  flex: 1;
+  padding-top: 6px;
+  border-top: 4px solid var(--rule);
+  font-size: 12px;
+  text-transform: capitalize;
+  color: #655e58;
+}
+.progress .reached {
+  border-color: var(--wine);
+  color: var(--wine);
+}
+.progress [aria-current] {
+  font-weight: 700;
+}
+.notice {
+  padding: 12px;
+  background: var(--inset);
+  border-left: 3px solid var(--wine);
+}
+.errorNotice {
+  border-color: var(--clay);
+}
+.errorCard {
+  max-width: 570px;
+  margin: 6vh auto;
+  border-top: 4px solid var(--clay);
+}
+.errorBrand {
+  font: italic 24px Play;
+  color: var(--wine);
+  display: block;
+  margin-bottom: 28px;
+}
+@media (max-width: 760px) {
+  .authLayout,
+  .product,
+  .reservation,
+  .checkoutGrid,
+  .accountGrid {
+    grid-template-columns: 1fr;
+  }
+  .authPhoto {
+    min-height: 135px;
+  }
+  .photoSignature {
+    font-size: 38px;
+    bottom: 10px;
+  }
+  .room {
+    min-height: 240px;
+  }
+  .productPhoto {
+    height: 260px;
+  }
+  .productInfo {
+    max-width: none;
+  }
+  .accountNav nav {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .accountNav h1 {
+    margin-bottom: 12px;
+  }
+  .accountNav form {
+    margin: 4px 12px;
+  }
+  .accountGrid {
+    gap: 14px;
+  }
+}
+@media (max-width: 460px) {
+  .cartRow {
+    grid-template-columns: 56px 1fr auto;
+    gap: 8px;
+  }
+  .cartRow .stepper button {
+    width: 34px;
+  }
+  .inlineForm {
+    gap: 4px;
+  }
+  .progress li {
+    font-size: 10px;
+  }
+  .accountNav nav {
+    gap: 0;
+  }
+  .accountNav nav a {
+    padding: 8px 6px;
+    font-size: 12px;
+  }
+  .accountNav nav .icon {
+    width: 14px;
+  }
+  .room {
+    min-height: 190px;
+  }
+  .bookingSearch {
+    column-gap: 8px;
+  }
+  .cartData h2 {
+    font-size: 23px;
+  }
+  .bookingSearch > * {
+    min-width: 0;
+  }
+  .bookingSearch input[type="date"] {
+    min-width: 0;
+  }
+  .guestPage .total {
+    font-size: 17px;
+  }
+}

@@ -1,0 +1,32 @@
+<% const isOrder = kind === 'orders'; %>
+<% if (items.length) { %>
+  <div class="tableWrap">
+    <table>
+      <thead>
+        <tr>
+          <th><%= isOrder ? 'Order' : 'Booking' %></th>
+          <th>Guest</th>
+          <th><%= isOrder ? 'Status' : 'Seating' %></th>
+          <th><%= isOrder ? 'Total' : 'Status' %></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% for (const record of items) { %>
+          <tr>
+            <td><a href="<%= link(kind, { id: record.id, ...(kind === tab ? filters : {}) }) %>#record">#<%= record.id %></a></td>
+            <td><%= record.name %></td>
+            <% if (isOrder) { %>
+              <td><span class="badge <%= record.status %>"><%= record.status %></span></td>
+              <td><%= money(record.total) %></td>
+            <% } else { %>
+              <td><%= time(record.start_at) %> · T<%= record.tid %></td>
+              <td><span class="badge <%= record.status %>"><%= record.status.replace('_', ' ') %></span></td>
+            <% } %>
+          </tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+<% } else { %>
+  <p class="empty"><%= empty %></p>
+<% } %>

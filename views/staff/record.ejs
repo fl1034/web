@@ -1,0 +1,33 @@
+<% const isOrder = tab === 'orders'; %>
+<h2><%= isOrder ? 'Order' : 'Reservation' %> #<%= record.id %> <span class="badge <%= record.status %>"><%= record.status.replace('_', ' ') %></span></h2>
+<p><strong><%= record.name %></strong> · <%= record.phone %></p>
+<% if (isOrder) { %>
+  <p>Placed <%= time(record.created) %></p>
+  <ul>
+    <% for (const item of record.items) { %>
+      <li><%= item.qty %> × <%= item.name %> · <%= money(item.price * item.qty) %></li>
+    <% } %>
+  </ul>
+  <p><strong>Total <%= money(record.total) %></strong></p>
+  <p>Payment · <%= paymentLabel(record) %></p>
+<% } else { %>
+  <p><%= time(record.start_at) %> · Table <%= record.tid %> · Party of <%= record.guests %></p>
+<% } %>
+<% if (record.note) { %>
+  <p><strong><%= isOrder ? 'Order note' : 'Special request' %></strong> · <%= record.note %></p>
+<% } %>
+<% if (statusOptions.length) { %>
+  <form class="action" method="post" action="/admin/<%= isOrder ? 'order' : 'booking' %>">
+    <input type="hidden" name="csrf" value="<%= csrf %>">
+    <input type="hidden" name="id" value="<%= record.id %>">
+    <input type="hidden" name="from" value="<%= record.status %>">
+    <label>New status
+      <select name="status" aria-label="New status">
+        <% for (const status of statusOptions) { %>
+          <option value="<%= status %>"><%= status.replace('_', ' ') %></option>
+        <% } %>
+      </select>
+    </label>
+    <button>Save status</button>
+  </form>
+<% } %>

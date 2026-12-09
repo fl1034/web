@@ -1,0 +1,105 @@
+<%
+  const sections = [
+    ['orders', 'shopping-bag', 'Pickup orders'],
+    ['reservations', 'calendar-days', 'Reservations'],
+    ['profile', 'circle-user-round', 'Contact details'],
+  ];
+  const pickupMessages = {
+    ready: 'Your order is ready for collection.',
+    completed: 'Pickup complete.',
+  };
+%>
+<div class="accountGrid">
+  <aside class="accountNav">
+    <span class="eyebrow">Your account</span>
+    <h1><%= user.name %></h1>
+    <nav aria-label="Account sections">
+      <% for (const [key, symbol, label] of sections) { %>
+        <a href="/account?tab=<%= key %>" <%- key === tab ? 'aria-current="page"' : '' %>><%- icon(symbol) %><%= label %></a>
+      <% } %>
+    </nav>
+    <form method="post" action="/logout"><%- token %><button class="textBtn">Sign out</button></form>
+  </aside>
+  <div class="accountBody">
+    <% if (tab === 'orders') { %>
+      <h2>Pickup orders</h2>
+      <% if (!orders.length) { %>
+        <div class="emptyBox">
+          <%- icon('shopping-bag') %>
+          <h3>No pickup orders yet</h3>
+          <p>Your receipts and order updates will appear here.</p>
+          <a href="/menu">Browse the menu →</a>
+        </div>
+      <% } %>
+      <% for (const order of orders) { %>
+        <article class="orderTicket" <%- String(order.id) === values.order ? 'id="receipt"' : '' %>>
+          <div class="ticketHead">
+            <div><span class="eyebrow"><%= time(order.created) %></span><h3>Order #<%= order.id %></h3></div>
+            <b class="status"><%= order.status %></b>
+          </div>
+          <% if (order.status !== 'cancelled') { %>
+            <% const currentStage = orderStages.indexOf(order.status); %>
+            <ol class="progress" aria-label="Order progress">
+              <% for (const [index, stage] of orderStages.entries()) { %>
+                <li class="<%= index <= currentStage ? 'reached' : '' %>" <%- stage === order.status ? 'aria-current="step"' : '' %>><%= stage %></li>
+              <% } %>
+            </ol>
+            <p class="fine"><%= pickupMessages[order.status] || 'Wait for the ready status before collecting your order.' %></p>
+          <% } %>
+          <% for (const item of order.items) { %>
+            <div class="receiptLine"><span><b><%= item.qty %> ×</b> <%= item.name %></span><span><%= money(item.qty * item.price) %></span></div>
+          <% } %>
+          <% if (order.note) { %><p class="fine">Order note · <%= order.note %></p><% } %>
+          <div class="total"><span>Total</span><b><%= money(order.total) %></b></div>
+          <div class="receiptLine"><span>Payment</span><span><%= paymentLabel(order) %></span></div>
+        </article>
+      <% } %>
+
+    <% } else if (tab === 'reservations') { %>
+      <h2>Reservations</h2>
+      <% if (!bookings.length) { %>
+        <div class="emptyBox">
+          <%- icon('calendar-days') %>
+          <h3>No reservations yet</h3>
+          <p>Find a seating for your next visit.</p>
+          <a href="/reserve">Reserve a table →</a>
+        </div>
+      <% } %>
+      <% for (const booking of bookings) { %>
+        <article class="orderTicket" <%- String(booking.id) === values.booking ? 'id="booking"' : '' %>>
+          <div class="ticketHead">
+            <div><span class="eyebrow">Oliva Trattoria</span><h3>Booking #<%= booking.id %></h3></div>
+            <b class="status"><%= booking.status.replace('_', ' ') %></b>
+          </div>
+          <dl>
+            <dt>Seating</dt><dd><%= time(booking.start_at) %></dd>
+            <dt>Party size</dt><dd><%= booking.guests %> guests</dd>
+            <dt>Duration</dt><dd>90 minutes</dd>
+          </dl>
+          <% if (booking.note) { %><p class="fine">Special request · <%= booking.note %></p><% } %>
+          <% if (booking.status === 'confirmed' && new Date(booking.start_at) > new Date()) { %>
+            <form method="post" action="/cancel/<%= booking.id %>" onsubmit="return confirm('Cancel this reservation?')">
+              <%- token %>
+              <button class="textBtn">Cancel booking</button>
+            </form>
+          <% } %>
+        </article>
+      <% } %>
+
+    <% } else { %>
+      <h2>Contact details</h2>
+      <div class="orderTicket" id="profile">
+        <% if (values.profile === 'saved') { %>
+          <p class="notice" role="status">Your contact details were saved.</p>
+        <% } %>
+        <p class="fine">Signed in as <%= user.email %></p>
+        <form method="post" action="/profile">
+          <%- token %>
+          <label>Full name<input name="name" autocomplete="name" value="<%= user.name %>" required></label>
+          <label>Phone number<input type="tel" name="phone" autocomplete="tel" value="<%= user.phone %>" required></label>
+          <button class="primary">Save details</button>
+        </form>
+      </div>
+    <% } %>
+  </div>
+</div>

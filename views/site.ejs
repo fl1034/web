@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= page === 'home' ? 'Oliva Trattoria · Italian Kitchen' : page.charAt(0).toUpperCase() + page.slice(1) + ' · Oliva Trattoria' %></title>
+  <link rel="stylesheet" href="/palette.css">
+  <link rel="stylesheet" href="/style.css">
+  <% if (!['home','menu'].includes(page)) { %><link rel="stylesheet" href="/guest.css"><% } %>
+  <link rel="stylesheet" href="/corners.css">
+  <% if (page === 'home') { %>
+    <meta name="description" content="Come inside Oliva Trattoria for handmade pasta and wood-fired pizza. Explore the kitchen, find a table, or browse the pickup menu.">
+    <link rel="stylesheet" href="/home.css">
+  <% } %>
+</head>
+<body class="<%= page === 'home' ? 'restaurantHome' : '' %>">
+<%
+  const icon = (name) => '<img class="icon" alt="" src="/icons/'+name+'.svg">';
+  const token = '<input type="hidden" name="csrf" value="'+csrf.replace(/[^a-zA-Z0-9-]/g,'')+'">';
+%>
+<header>
+  <div class="bar">
+    <a class="brand" href="/" aria-label="Oliva Trattoria home"><span>Oliva<small>TRATTORIA</small></span></a>
+    <nav aria-label="Main navigation">
+      <% if (page === 'home') { %><a href="#kitchen">Our kitchen</a><% } %>
+      <a href="/menu" <%- page === 'menu' ? 'class="current" aria-current="page"' : '' %>>Menu</a>
+      <% if (page === 'home') { %><a href="#visit">Visit</a><% } else { %><a href="/reserve">Reservations</a><% } %>
+      <% if (user?.admin) { %><a href="/admin">Admin</a><% } %>
+    </nav>
+    <div class="tools">
+      <a href="<%=user ? '/account' : '/login'%>"><%-icon('circle-user-round')%><%=user ? 'Account' : 'Sign in'%></a>
+      <% if (page !== 'home' || count > 0) { %><a class="cartlink" href="/cart"><%-icon('shopping-bag')%> Cart <b><%=count%></b></a><% } %>
+      <% if (page === 'home') { %><a class="bookTable" href="/reserve">Book a table <%-icon('arrow-up-right')%></a><% } %>
+    </div>
+  </div>
+</header>
+<main>
+  <% if (page === 'home' || page === 'menu') { %>
+    <%- include(page, {icon,token}) %>
+  <% } else { %>
+    <div class="guestPage"><%- include('guest/'+(['register','login'].includes(page)?'auth':page), {icon,token}) %></div>
+  <% } %>
+</main>
+<footer>
+  <span>Oliva Trattoria</span>
+  <% if (page === 'home') { %><a href="/menu">Order for pickup <%-icon('arrow-up-right')%></a><% } else { %><a href="/reserve">Reserve a table ↗</a><% } %>
+</footer>
+<% if (page === 'home') { %><script defer src="/home-gallery.js"></script><% } %>
+<% if (['home','menu'].includes(page)) { %><script defer src="/menu-motion.js"></script><% } %>
+<% if (['dish','cart','reserve'].includes(page)) { %><script defer src="/steppers.js"></script><% } %>
+<% if (['cart','reserve'].includes(page)) { %><script defer src="/review-changes.js"></script><% } %>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Request details · Oliva</title>
+  <link rel="stylesheet" href="/palette.css">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/guest.css">
+  <link rel="stylesheet" href="/corners.css">
+</head>
+<body>
+  <main class="guestPage">
+    <section class="errorCard">
+      <a class="errorBrand" href="/">Oliva Trattoria</a>
+      <h1>One moment</h1>
+      <p role="alert"><%= message %></p>
+      <%
+        const backLabels = {
+          '/cart': 'Review your cart',
+          '/reserve': 'Choose a seating',
+          '/admin': 'Back to workspace',
+          '/account': 'Your account',
+          '/menu': 'Back to menu',
+          '/': 'Back to the restaurant',
+        };
+      %>
+      <a class="primary" href="<%= back %>"><%= backLabels[back] %> →</a>
+    </section>
+  </main>
+</body>
+</html>

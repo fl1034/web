@@ -1,0 +1,8 @@
+<div class="numberField">
+  <label for="<%=id%>"><%=label%></label>
+  <div class="stepper">
+    <button hidden type="button" data-step="-1" aria-label="Decrease <%=label.toLowerCase()%>"><img src="/icons/minus.svg" alt=""></button>
+    <input id="<%=id%>" name="<%=name%>" type="number" inputmode="numeric" min="<%=min%>" max="<%=max%>" value="<%=value%>" required>
+    <button hidden type="button" data-step="1" aria-label="Increase <%=label.toLowerCase()%>"><img src="/icons/plus.svg" alt=""></button>
+  </div>
+</div>

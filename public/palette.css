@@ -1,0 +1,22 @@
+:root {
+  --paper: #efebe7;
+  --surface: #fcfaf7;
+  --inset: #ebe4df;
+  --ink: #32292a;
+  --wine: #642d3e;
+  --wine-dark: #48232e;
+  --clay: #843e32;
+  --on-wine: #fff6f0;
+  --rule: #d5cbc5;
+  --control-line: #a18e89;
+
+  --grain: url("/grain.png") repeat;
+  --page-finish:
+    var(--grain),
+    radial-gradient(ellipse at 12% 12%, #f9f7f4 0%, transparent 62%),
+    linear-gradient(120deg, #e4dfdb, #f1eeeb 51%, #dfd8d5) var(--paper);
+  --wine-finish:
+    var(--grain),
+    radial-gradient(ellipse at 12% 0%, rgb(180 117 105 / 28%), transparent 62%),
+    linear-gradient(112deg, #643343, #522b35 55%, #34232b) var(--wine-dark);
+}

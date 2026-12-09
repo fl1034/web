@@ -1,0 +1,47 @@
+<section class="welcome" aria-labelledby="welcome-title">
+  <img class="welcomeRoom" src="/dining-room.jpg" fetchpriority="high" alt="Sunlight through tall windows falls across the tables in the dining room.">
+  <div class="welcomeType">
+    <span class="wordmarkLine">Oliva Trattoria</span>
+    <h1 id="welcome-title" lang="it">Benvenuti.</h1>
+    <p>A table for you in our Italian kitchen.</p>
+  </div>
+  <a class="discover" href="#kitchen"><span>Explore the trattoria</span><%-icon('arrow-down')%></a>
+</section>
+
+<section class="kitchenStory" id="kitchen" aria-labelledby="kitchen-title">
+  <div class="storyCopy">
+    <p class="sectionLabel">Our kitchen</p>
+    <h2 id="kitchen-title">Pasta by hand.<br><em>Pizza by fire.</em></h2>
+    <p>We toss ribbons of pasta in our house sauce and pull blistered, basil-topped pizzas from the oven. Save a little room for tiramisù.</p>
+    <a class="storyLink" id="menu" href="/menu">Explore the menu <%-icon('arrow-right')%></a>
+  </div>
+  <div class="kitchenGallery" role="region" aria-roledescription="carousel" aria-label="From the kitchen">
+    <div class="frames">
+      <% gallerySlides.forEach(({photo, name, alt}, i) => { %>
+        <figure class="slide" data-name="<%=name%>" aria-hidden="<%=i !== 0%>">
+          <img loading="lazy" <%= i === 0 ? 'src' : 'data-src' %>="/<%=photo%>.jpg" alt="<%=alt%>">
+        </figure>
+      <% }) %>
+    </div>
+    <div class="galleryBar">
+      <span class="dishCaption"><%=gallerySlides[0].name%></span>
+      <div class="galleryControls" hidden>
+        <button type="button" data-action="play" aria-label="Pause slideshow"><%-icon('pause')%></button>
+        <button type="button" data-action="prev" aria-label="Previous dish"><%-icon('arrow-left')%></button>
+        <span class="counter">1 / <%=gallerySlides.length%></span>
+        <button type="button" data-action="next" aria-label="Next dish"><%-icon('arrow-right')%></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="visit" id="visit" aria-labelledby="visit-title">
+  <div>
+    <p class="sectionLabel">The dining room</p>
+    <h2 id="visit-title">Join us <em>at the table.</em></h2>
+  </div>
+  <div class="serviceDetails">
+    <p><strong>Daily seatings</strong><br><%=firstSeating%> – <%=lastSeating%><br>Parties of 1–8</p>
+    <a class="storyLink" href="/reserve">Find a table <%-icon('arrow-up-right')%></a>
+  </div>
+</section>

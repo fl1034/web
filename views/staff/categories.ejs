@@ -1,0 +1,16 @@
+<% for (const category of [...categories, {}]) { %>
+  <details>
+    <summary class="catalogRow">
+      <span><strong><%= category.name || '＋ Add category' %></strong></span>
+      <% if (category.name) { %>
+        <span class="badge <%= category.active ? 'ready' : 'cancelled' %>"><%= category.active ? 'Active' : 'Inactive' %></span>
+      <% } %>
+    </summary>
+    <form method="post" action="/admin/category">
+      <input type="hidden" name="csrf" value="<%= csrf %>">
+      <label>Name<input name="name" value="<%= category.name || '' %>" <%= category.name ? 'readonly' : '' %> required></label>
+      <label><input name="active" type="checkbox" <%= category.active !== false ? 'checked' : '' %>> Active</label>
+      <button>Save category</button>
+    </form>
+  </details>
+<% } %>

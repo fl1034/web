@@ -1,0 +1,60 @@
+<section class="reservation">
+  <div class="room">
+    <img src="/dining-room.jpg" alt="A dining room with pendant lights and wooden tables">
+    <div>
+      <span class="eyebrow">Oliva Trattoria</span>
+      <h1>Reserve a table</h1>
+      <p>90-minute seatings · Parties of 1–8</p>
+    </div>
+  </div>
+  <div class="bookingForm">
+    <h2>Find a seating</h2>
+    <form method="get" action="/reserve" class="bookingSearch">
+      <label>Date<input name="date" type="date" min="<%= today %>" value="<%= date %>" required></label>
+      <%- include('../stepper', { id: 'party-size', label: 'Party size', name: 'guests', min: 1, max: 8, value: guests }) %>
+      <button class="secondary">Check availability</button>
+    </form>
+    <p id="booking-changes" class="notice" role="status" hidden>Check availability for your new selection.</p>
+
+    <section class="times">
+      <h3>Available times</h3>
+      <p><%= dateLabel %> · Party of <%= guests %> · Local time (<%= zoneLabel %>)</p>
+      <% if (seatingChanged) { %>
+        <p class="notice" role="status">That seating is no longer available. Choose another time or date.</p>
+      <% } %>
+      <% if (!availableSlots.length) { %>
+        <p class="notice">No seatings are available. Try another date or party size.</p>
+      <% } else { %>
+        <form action="/reserve#selection" method="get">
+          <input type="hidden" name="date" value="<%= date %>">
+          <input type="hidden" name="guests" value="<%= guests %>">
+          <div class="slotGrid">
+            <% for (const slot of availableSlots) { %>
+              <button name="slot" value="<%= slot %>" class="slot" aria-pressed="<%= selectedSlot === slot %>"><%= seatingTimeLabel(slot).toLowerCase() %></button>
+            <% } %>
+          </div>
+        </form>
+      <% } %>
+    </section>
+
+    <% if (selectedSlot) { %>
+      <div id="selection" class="selectedTime">
+        <strong><%= dateLabel %> at <%= selectedSlot %> · <%= guests %> guests</strong>
+        <% if (user) { %>
+          <form action="/reserve" method="post">
+            <%- token %>
+            <input type="hidden" name="requestKey" value="<%= requestKey %>">
+            <input type="hidden" name="date" value="<%= date %>">
+            <input type="hidden" name="guests" value="<%= guests %>">
+            <input type="hidden" name="slot" value="<%= selectedSlot %>">
+            <label>Special request <small>(optional)</small><textarea name="note" rows="2" maxlength="400"></textarea></label>
+            <button class="primary">Confirm reservation</button>
+          </form>
+        <% } else { %>
+          <% const next = '/reserve?' + new URLSearchParams({ date, guests, slot: selectedSlot }); %>
+          <a class="primary" href="/login?next=<%= encodeURIComponent(next) %>">Sign in to confirm <%- icon('arrow-right') %></a>
+        <% } %>
+      </div>
+    <% } %>
+  </div>
+</section>

@@ -1,0 +1,34 @@
+<section id="menu" aria-labelledby="menu-title">
+  <div class="sectionhead">
+    <div><h1 id="menu-title">Our menu</h1><p>Choose your dishes for pickup.</p></div>
+    <form class="search" action="/menu" role="search">
+      <button aria-label="Submit dish search"><%-icon('search')%></button>
+      <input type="search" aria-label="Search dishes" name="q" placeholder="Search dishes..." value="<%=values.q || ''%>">
+      <input type="hidden" name="category" value="<%=values.category || ''%>">
+    </form>
+  </div>
+  <div class="chips">
+    <% for (const category of ['', ...categories.map(c => c.name)]) { %>
+      <a class="<%= (values.category || '') === category ? 'selected' : '' %>" href="/menu?category=<%=encodeURIComponent(category)%>&amp;q=<%=encodeURIComponent(values.q || '')%>"><%=category || 'All dishes'%></a>
+    <% } %>
+  </div>
+  <div class="grid">
+    <% for (const [index, dish] of dishes.entries()) { %>
+      <article>
+        <a class="cardphoto" href="/dish/<%=dish.id%>"><img loading="<%=index < 3 ? 'eager' : 'lazy'%>" src="/<%=dish.photo%>.jpg" alt="<%=dish.name%>"></a>
+        <div class="cardbody">
+          <small><%=dish.category%></small>
+          <div class="dishline">
+            <a href="/dish/<%=dish.id%>"><h2><%=dish.name%></h2></a>
+            <strong><%=money(dish.price)%></strong>
+          </div>
+          <p><%=dish.description%></p>
+          <% if (dish.available) { %>
+            <form action="/cart/<%=dish.id%>" method="post"><%-token%><button class="add">＋ Add to cart</button></form>
+          <% } else { %>Unavailable<% } %>
+        </div>
+      </article>
+    <% } %>
+  </div>
+  <% if (!dishes.length) { %><p>No matching dishes. <a href="/menu">View all dishes</a></p><% } %>
+</section>

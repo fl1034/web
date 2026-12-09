@@ -1,0 +1,69 @@
+<%
+  const todaysReservations = link('reservations', { date: today, status: 'non-cancelled' });
+  const guestCount = todaysBookings.reduce((sum, booking) => sum + booking.guests, 0);
+  const stats = [
+    ['Orders today', todaysOrders.length, 'shopping-bag', link('orders', { date: today })],
+    ['Active orders', activeOrders.length, 'chef-hat', link('orders', { status: 'active' })],
+    ['Reservations today', todaysBookings.length, 'calendar-check', todaysReservations],
+    ['Guests booked today', guestCount, 'users', todaysReservations],
+  ];
+%>
+<div class="stats">
+  <% for (const [label, value, symbol, href] of stats) { %>
+    <a class="metric" href="<%= href %>"><span class="metricIcon"><%- icon(symbol) %></span><span><%= label %></span><strong><%= value %></strong></a>
+  <% } %>
+</div>
+
+<div class="columns">
+  <section class="card">
+    <div class="cardHead"><h2>Order volume</h2><span class="muted">Last 7 days</span></div>
+    <div class="chart" aria-label="Daily order counts">
+      <% const peakOrders = Math.max(1, ...week.map(day => day.count)); %>
+      <% for (const day of week) { %>
+        <a href="<%= link('orders', { date: day.date }) %>" class="barCol <%= day.date === today ? 'current' : '' %>" aria-label="<%= day.date %>, <%= day.count %> orders">
+          <div class="plot"><span class="bar" style="height:<%= Math.round(75 * day.count / peakOrders) %>%"><b><%= day.count %></b></span></div>
+          <small><%= day.label %></small>
+        </a>
+      <% } %>
+    </div>
+  </section>
+  <section class="card">
+    <div class="cardHead"><h2>Dining room</h2><a href="<%= link('tables') %>">Manage →</a></div>
+    <div class="floor">
+      <% for (const table of tables) { %>
+        <%
+          let status = 'Available';
+          if (!table.active) status = 'Inactive';
+          else if (currentTables.has(table.id)) status = 'Reserved';
+        %>
+        <a href="<%= link('tables', { id: table.id }) %>" class="tile <%= status.toLowerCase() %>" aria-label="Table <%= table.id %>, <%= table.seats %> seats, <%= status %>">
+          <strong>T<%= table.id %></strong><small><%= table.seats %> seats</small>
+        </a>
+      <% } %>
+    </div>
+    <div class="legend"><span>Available</span><span>Reserved now</span><span>Inactive</span></div>
+  </section>
+</div>
+
+<div class="columns queues">
+  <section class="card" id="active-orders">
+    <div class="cardHead">
+      <h2>Active orders <small><%= activeOrders.length %></small></h2>
+      <a href="<%= link('orders') %>">All orders →</a>
+    </div>
+    <%- include('records', { items: activeOrders.slice(0, 6), kind: 'orders', link, empty: 'No pickup orders in progress.' }) %>
+  </section>
+  <section class="card">
+    <div class="cardHead"><h2>Upcoming arrivals</h2><a href="<%= link('reservations') %>">View all →</a></div>
+    <% if (!upcoming.length) { %>
+      <p class="empty">No upcoming confirmed reservations.</p>
+    <% } %>
+    <% for (const booking of upcoming) { %>
+      <a class="arrival" href="<%= link('reservations', { id: booking.id }) %>">
+        <span class="tableNo">T<%= booking.tid %></span>
+        <span><strong><%= booking.name %></strong><small><%= time(booking.start_at) %></small></span>
+        <b><%- icon('users') %><%= booking.guests %></b>
+      </a>
+    <% } %>
+  </section>
+</div>
