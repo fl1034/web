@@ -3,7 +3,7 @@ const { check, hasText } = require("../validation");
 const { renderPage } = require("../restaurant");
 const { cookieOptions, safeDestination } = require("../middleware");
 const crypto = require("node:crypto");
-const argon = require("argon2");
+const argon = require("#oliva-passwords");
 
 const attempts = new Map();
 
@@ -27,7 +27,7 @@ async function signInOrRegister(req, res) {
   const email = String(form.email || "")
     .trim()
     .toLowerCase();
-  limitSignInAttempts(req.ip);
+  limitSignInAttempts(req.clientAddress || req.ip);
   check(
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) &&
       typeof form.password === "string" &&
@@ -114,10 +114,12 @@ async function seedAdmin() {
   const { ADMIN_EMAIL, ADMIN_PASSWORD } = process.env;
   if (!ADMIN_EMAIL || !ADMIN_PASSWORD) return;
   check(ADMIN_PASSWORD.length >= 12, "Use a longer admin password.");
+  const email = ADMIN_EMAIL.trim().toLowerCase();
+  if (await queryOne("select id from users where email=$1", [email])) return;
   await db.query(
     `insert into users(email,name,phone,hash,admin) values($1,'Restaurant admin','',$2,true)
      on conflict(email) do nothing`,
-    [ADMIN_EMAIL.trim().toLowerCase(), await argon.hash(ADMIN_PASSWORD)],
+    [email, await argon.hash(ADMIN_PASSWORD)],
   );
 }
 

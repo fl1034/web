@@ -3,37 +3,9 @@ const {
   additionalDishes,
   trattoriaSpecials,
 } = require("./menu-seed");
-const { PGlite } = require("@electric-sql/pglite");
-const { Pool } = require("pg");
-const fs = require("node:fs");
-let db;
-if (process.env.DATABASE_URL) {
-  const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-  db = {
-    query: (...args) => pool.query(...args),
-    transaction: async (fn) => {
-      const client = await pool.connect();
-      try {
-        await client.query("BEGIN");
-        const result = await fn(client);
-        await client.query("COMMIT");
-        return result;
-      } catch (error) {
-        await client.query("ROLLBACK");
-        throw error;
-      } finally {
-        client.release();
-      }
-    },
-  };
-} else {
-  const directory = process.env.DATA_DIR || ".data";
-  fs.mkdirSync(directory, { recursive: true });
-  db = new PGlite(directory);
-}
+const db = require("#oliva-database");
 
-async function init() {
-  await db.query("SELECT 1");
+async function createSchema(transaction) {
   const schema = [
     "CREATE TABLE IF NOT EXISTS users(id serial primary key,email text unique,name text,phone text,hash text,admin boolean default false)",
     "CREATE TABLE IF NOT EXISTS sessions(token text primary key,uid int references users,expires timestamptz)",
@@ -57,45 +29,74 @@ async function init() {
     "alter table orders add column if not exists note text",
     "alter table bookings add column if not exists note text",
   );
-  for (const sql of schema) await db.query(sql);
-  await db.transaction(async (t) => {
-    if ((await t.query("select count(*) from categories")).rows[0].count > 0)
-      return;
-    for (const c of new Set(originalDishes.map((d) => d[1])))
-      await t.query("insert into categories(name) values($1)", [c]);
-    for (const d of originalDishes)
-      await t.query(
-        "insert into dishes(name,category,description,price,photo) values($1,$2,$3,$4,$5)",
-        d,
-      );
-    for (const seats of [2, 2, 4, 4, 6, 8])
-      await t.query("insert into tables(seats) values($1)", [seats]);
-  });
+  const sql = schema.join(";\n");
+  if (transaction.exec) await transaction.exec(sql);
+  else await transaction.query(sql);
+}
+
+async function addDishes(transaction, dishes) {
+  const categories = [...new Set(dishes.map((dish) => dish[1]))];
+  await transaction.query(
+    "insert into categories(name) select unnest($1::text[]) on conflict do nothing",
+    [categories],
+  );
+  await transaction.query(
+    `insert into dishes(name, category, description, price, photo)
+     select item->>0, item->>1, item->>2, (item->>3)::int, item->>4
+     from jsonb_array_elements($1::jsonb) with ordinality as menu(item, position)
+     where not exists (select 1 from dishes where lower(name)=lower(item->>0) and category=item->>1)
+     order by position`,
+    [JSON.stringify(dishes)],
+  );
+}
+
+async function seedRestaurant(transaction) {
+  const existing = await transaction.query("select 1 from categories limit 1");
+  if (existing.rows.length) return;
+  await addDishes(transaction, originalDishes);
+  await transaction.query(
+    "insert into tables(seats) values(2),(2),(4),(4),(6),(8)",
+  );
+}
+
+async function updateMenu(transaction) {
   const updates = [
     ["expanded-trattoria-menu", additionalDishes],
     ["trattoria-specials", trattoriaSpecials],
   ];
   for (const [name, dishes] of updates) {
-    await db.transaction(async (t) => {
-      const applied = await t.query(
-        "insert into menu_updates(name) values ($1) on conflict do nothing returning name",
-        [name],
-      );
-      if (!applied.rows.length) return;
-      for (const category of new Set(dishes.map((d) => d[1]))) {
-        await t.query(
-          "insert into categories(name) values($1) on conflict do nothing",
-          [category],
-        );
-      }
-      for (const dish of dishes) {
-        await t.query(
-          "insert into dishes(name,category,description,price,photo) select $1,$2,$3,$4,$5 where not exists (select 1 from dishes where lower(name)=lower($1) and category=$2)",
-          dish,
-        );
-      }
-    });
+    const applied = await transaction.query(
+      "insert into menu_updates(name) values ($1) on conflict do nothing returning name",
+      [name],
+    );
+    if (applied.rows.length) await addDishes(transaction, dishes);
   }
+}
+
+const schemaVersion = "oliva-schema-v1";
+
+async function init() {
+  try {
+    const existing = await queryOne(
+      "select name from menu_updates where name=$1",
+      [schemaVersion],
+    );
+    if (existing) return;
+  } catch (error) {
+    if (error.code !== "42P01") throw error;
+  }
+  await db.transaction(async (transaction) => {
+    await transaction.query("select pg_advisory_xact_lock(12881642)");
+    await createSchema(transaction);
+    const applied = await queryOne(
+      "insert into menu_updates(name) values($1) on conflict do nothing returning name",
+      [schemaVersion],
+      transaction,
+    );
+    if (!applied) return;
+    await seedRestaurant(transaction);
+    await updateMenu(transaction);
+  });
 }
 
 async function queryRows(sql, values = [], connection = db) {

@@ -1,0 +1,23 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "oliva-trattoria",
+  "main": "worker/index.mjs",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "build": { "command": "node worker/build.js" },
+  "assets": { "directory": "./.worker-build/assets" },
+  "alias": {
+    "#oliva-database": "./worker/database.mjs",
+    "#oliva-passwords": "./worker/passwords.mjs",
+  },
+  "hyperdrive": [
+    { "binding": "HYPERDRIVE", "id": "b127b18f7b234ac8b628c7ec49e975e3" },
+  ],
+  "durable_objects": {
+    "bindings": [
+      { "name": "PASSWORD_HASHERS", "class_name": "PasswordHasher" },
+    ],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PasswordHasher"] }],
+}

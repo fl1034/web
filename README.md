@@ -59,3 +59,11 @@ Additional dish photography from Pexels
 - [Burrata al Pomodoro](https://www.pexels.com/photo/29380175/)
 - [Ravioli di Ricotta](https://www.pexels.com/photo/34565210/)
 - [Cannoli al Pistacchio](https://www.pexels.com/photo/27305278/)
+
+## Publish on Cloudflare Workers
+
+The `Publish Oliva Trattoria` workflow deploys the Worker, checks the live homepage, menu, reservations and login, then publishes a GitHub Pages link to it. Add `CLOUDFLARE_API_TOKEN` in GitHub under Settings → Secrets and variables → Actions → Repository secrets. Use a Cloudflare Workers deployment token scoped to the account that owns the Hyperdrive configuration. If the token can access several accounts, set the repository variable `CLOUDFLARE_ACCOUNT_ID` to the target account ID. The repository uses GitHub Actions as its Pages source.
+
+The Worker uses the `HYPERDRIVE` binding in `wrangler.jsonc`. Hyperdrive stores the database credentials. Disable Hyperdrive query caching for this application's cart, sessions and bookings. The first request initializes the PostgreSQL schema and seeds the menu. A SQLite-backed Durable Object computes Argon2id hashes. Accounts and password hashes are stored in PostgreSQL. To create a staff account, set the optional Worker secrets `ADMIN_EMAIL` and `ADMIN_PASSWORD` to a new email and a strong password before initialization or a new deployment.
+
+Run `npx wrangler deploy --dry-run` to build locally. For local Worker development, set `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` to a disposable PostgreSQL database and run `npx wrangler dev`.
