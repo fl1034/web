@@ -1,12 +1,14 @@
 if (location.hash === '#menu') location.replace('/menu');
 
 const gallery = document.querySelector('.kitchenGallery');
+const frames = gallery.querySelector('.frames');
 const slides = [...gallery.querySelectorAll('.slide')];
 const controls = gallery.querySelector('.galleryControls');
 const toggle = controls.querySelector('[data-action="play"]');
 const preference = matchMedia('(prefers-reduced-motion: reduce)');
-let paused = preference.matches;
-let visible = false;
+const hover = matchMedia('(hover: hover)');
+let playback = 'auto';
+let visible = !('IntersectionObserver' in window);
 let index = 0;
 let timer;
 
@@ -29,11 +31,19 @@ function displaySlide(step) {
   gallery.querySelector('.counter').textContent = (index + 1) + ' / ' + slides.length;
 }
 
+function isPaused() {
+  return playback === 'paused' || (playback === 'auto' && preference.matches);
+}
+
 function updatePlayback() {
-  clearInterval(timer);
+  const paused = isPaused();
   toggle.querySelector('img').src = paused ? '/icons/play.svg' : '/icons/pause.svg';
   toggle.setAttribute('aria-label', paused ? 'Play slideshow' : 'Pause slideshow');
-  if (!paused && visible && !document.hidden && !gallery.matches(':hover')) {
+  const hoveringPhoto = playback === 'auto' && hover.matches && frames.matches(':hover');
+  if (paused || !visible || document.hidden || hoveringPhoto) {
+    clearInterval(timer);
+    timer = undefined;
+  } else if (timer === undefined) {
     timer = setInterval(() => displaySlide(1), 6500);
   }
 }
@@ -42,23 +52,28 @@ controls.hidden = false;
 controls.addEventListener('click', event => {
   const action = event.target.closest('button')?.dataset.action;
   if (!action) return;
-  if (action === 'play') paused = !paused;
-  else {
-    paused = true;
+  if (action === 'play') {
+    playback = isPaused() ? 'playing' : 'paused';
+    if (playback === 'playing') displaySlide(1);
+  } else {
+    playback = 'paused';
     displaySlide(action === 'next' ? 1 : -1);
   }
   updatePlayback();
 });
 gallery.addEventListener('focusin', event => {
   if (!gallery.contains(event.relatedTarget) && event.target.matches(':focus-visible')) {
-    paused = true;
+    playback = 'paused';
     updatePlayback();
   }
 });
-gallery.addEventListener('mouseenter', updatePlayback);
-gallery.addEventListener('mouseleave', updatePlayback);
+frames.addEventListener('mouseenter', updatePlayback);
+frames.addEventListener('mouseleave', updatePlayback);
 document.addEventListener('visibilitychange', updatePlayback);
-preference.addEventListener('change', () => { paused = preference.matches; updatePlayback(); });
+preference.addEventListener('change', () => {
+  if (preference.matches && playback === 'playing') playback = 'auto';
+  updatePlayback();
+});
 updatePlayback();
 
 if ('IntersectionObserver' in window) {
