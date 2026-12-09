@@ -2,6 +2,8 @@
 
 A single-restaurant website for pickup orders, table reservations and restaurant administration. The Express app serves EJS pages, local food photography, Lucide icons and locally hosted fonts.
 
+The [documentation folder](docs/) contains the illustrated project guide, requirements checklist, and file and function reference. Each guide is available in Markdown and PDF.
+
 ## Run locally
 
 Use Node.js 24, run `npm ci`, then `npm start`. Open port 3000. Use `npm run dev` for automatic restart during development. PORT overrides the port.
