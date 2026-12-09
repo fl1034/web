@@ -3,7 +3,11 @@
   <div class="authPhoto"><img src="/dining-room.jpg" alt="Warmly lit tables in a restaurant dining room"><span class="photoSignature" aria-hidden="true">Oliva</span></div>
   <div class="authForm">
     <h1><%=register?'Create an account':'Welcome back'%></h1>
-    <p><%=register?'Save your pickup orders and table reservations.':'Sign in to your Oliva account.'%></p>
+    <% if (values.next?.startsWith('/cart?add=')) { %>
+      <p>Your selected dish and quantity will be added to your cart when you <%= register ? 'create your account' : 'sign in' %>.</p>
+    <% } else { %>
+      <p><%=register?'Save your pickup orders and table reservations.':'Sign in to your Oliva account.'%></p>
+    <% } %>
     <% if(msg){ %><p class="notice errorNotice" role="alert"><%=msg%></p><% } %>
     <form method="post" action="/<%= page %>" data-account-form="<%= page %>">
       <%- token %><input type="hidden" name="next" value="<%= values.next || '/' %>">

@@ -30,14 +30,22 @@ function cartTotal(items) {
   return items.reduce((sum, item) => sum + item.price * item.qty, 0);
 }
 
+const cartMessages = {
+  unavailable: "Dish unavailable.",
+  limit: "A cart can hold up to 99 servings of each dish.",
+  review:
+    "This saved addition has expired or was already handled. Check your cart before adding the dish again.",
+};
+
 async function showCart(
   res,
   userId,
-  { declined = false, orderNote = "" } = {},
+  { declined = false, orderNote = "", cartNotice = "" } = {},
 ) {
   const cart = await queryRows(cartSql, [userId]);
   renderPage(res, "cart", {
     cart,
+    cartNotice,
     sig: cartSignature(cart),
     total: cartTotal(cart),
     quantity: cart.reduce((sum, item) => sum + item.qty, 0),
@@ -48,7 +56,11 @@ async function showCart(
 }
 
 function cart(req, res) {
-  return showCart(res, req.user.id);
+  const notice = req.query.notice;
+  const cartNotice = Object.hasOwn(cartMessages, notice)
+    ? cartMessages[notice]
+    : "";
+  return showCart(res, req.user.id, { cartNotice });
 }
 
 async function updateCart(req, res) {
@@ -65,41 +77,91 @@ async function updateCart(req, res) {
     isIntegerInRange(req.body.qty ?? 1, 0, 99),
     "Choose a quantity from 0 to 99.",
   );
-  await db.transaction(async (transaction) => {
-    await transaction.query("select id from users where id=$1 for update", [
-      req.user.id,
-    ]);
-    await transaction.query(
-      "update users set cart_revision=cart_revision+1 where id=$1",
-      [req.user.id],
-    );
-    const args = [req.user.id, req.params.id];
-    if (!qty)
-      return transaction.query(
-        "delete from cart where uid=$1 and dish=$2",
-        args,
+  if (!req.user) {
+    if (req.body.set || !qty) {
+      return res.redirect(
+        303,
+        "/login?next=" + encodeURIComponent("/dish/" + req.params.id),
       );
+    }
+    const token = crypto.randomBytes(16).toString("hex");
+    await db.transaction(async (transaction) => {
+      await transaction.query(
+        "delete from pending_cart_adds where expires <= now()",
+      );
+      const saved = await queryOne(
+        `insert into pending_cart_adds(token,browser_key,dish,qty)
+         select $1,$2,d.id,$4 from dishes d join categories k on k.name=d.category
+         where d.id=$3 and d.available and k.active returning token`,
+        [token, res.locals.csrf, req.params.id, qty],
+        transaction,
+      );
+      check(saved, cartMessages.unavailable);
+    });
+    return res.redirect(
+      303,
+      "/login?next=" + encodeURIComponent("/cart?add=" + token),
+    );
+  }
+
+  await db.transaction(async (transaction) => {
+    const problem = await changeCart(
+      transaction,
+      req.user.id,
+      req.params.id,
+      qty,
+      req.body.set,
+    );
+    check(!problem, cartMessages[problem]);
+  });
+  res.redirect(303, "/cart");
+}
+
+async function changeCart(transaction, userId, dishId, qty, replace) {
+  await transaction.query("select id from users where id=$1 for update", [
+    userId,
+  ]);
+  if (qty === 0) {
+    await transaction.query("delete from cart where uid=$1 and dish=$2", [
+      userId,
+      dishId,
+    ]);
+  } else {
     const dish = await queryOne(
-      "select d.id from dishes d join categories k on k.name=d.category where d.id=$1 and available and active",
-      [req.params.id],
+      "select d.id from dishes d join categories k on k.name=d.category where d.id=$1 and available and active for share",
+      [dishId],
       transaction,
     );
-    check(dish, "Dish unavailable.");
-    const update = req.body.set
+    if (!dish) return "unavailable";
+    const update = replace
       ? "excluded.qty"
       : "cart.qty+excluded.qty where cart.qty+excluded.qty<=99";
-    const updated = await transaction.query(
+    const updated = await queryOne(
       "insert into cart values($1,$2,$3) on conflict(uid,dish) do update set qty=" +
         update +
         " returning qty",
-      [...args, qty],
+      [userId, dishId, qty],
+      transaction,
     );
-    check(
-      updated.rows.length,
-      "A cart can hold up to 99 servings of each dish.",
-    );
-  });
-  res.redirect(303, "/cart");
+    if (!updated) return "limit";
+  }
+  await transaction.query(
+    "update users set cart_revision=cart_revision+1 where id=$1",
+    [userId],
+  );
+}
+
+async function resumeCartAdd(transaction, userId, browserKey, token) {
+  const saved = await queryOne(
+    `delete from pending_cart_adds where token=$1 and browser_key=$2 and expires>now()
+     returning dish,qty`,
+    [token, browserKey],
+    transaction,
+  );
+  const problem = saved
+    ? await changeCart(transaction, userId, saved.dish, saved.qty, false)
+    : "review";
+  return problem ? "/cart?notice=" + problem : "/cart";
 }
 
 async function checkout(req, res) {
@@ -175,4 +237,4 @@ async function checkout(req, res) {
   res.redirect(303, "/account?order=" + id + "#receipt");
 }
 
-module.exports = { cart, updateCart, checkout };
+module.exports = { cart, updateCart, resumeCartAdd, checkout };

@@ -1,5 +1,6 @@
 <a class="crumb" href="/menu">← Continue browsing</a>
 <h1>Your cart</h1>
+<% if (cartNotice) { %><p class="notice" role="status"><%= cartNotice %></p><% } %>
 <% if (!cart.length) { %>
   <div class="emptyBox">
     <%- icon('shopping-bag') %>

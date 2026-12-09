@@ -44,12 +44,12 @@ function createApp(configure) {
   app.get(["/login", "/register"], accounts.accountForm);
   app.post(["/login", "/register"], accounts.signInOrRegister);
 
+  app.post("/cart/:id", orders.updateCart);
   app.use(requireUser);
   app.post("/logout", accounts.logout);
   app.get("/account", accounts.account);
   app.post("/profile", accounts.saveProfile);
   app.get("/cart", orders.cart);
-  app.post("/cart/:id", orders.updateCart);
   app.post("/checkout", orders.checkout);
   app.get("/reserve", reservations.findSeatings);
   app.post("/reserve", reservations.reserve);

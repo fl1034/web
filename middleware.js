@@ -10,11 +10,18 @@ const cookieOptions = {
   secure: process.env.NODE_ENV === "production",
 };
 
+function pendingCartAddToken(path) {
+  return typeof path === "string"
+    ? /^\/cart\?add=([0-9a-f]{32})$/.exec(path)?.[1]
+    : undefined;
+}
+
 const safeDestination = (path) =>
   typeof path === "string" &&
-  /^\/(admin|cart|menu|reserve|account|dish\/\d+|reserve\?date=\d{4}-\d{2}-\d{2}&guests=[1-8]&slot=\d{2}%3A\d{2})$/.test(
-    path,
-  )
+  (pendingCartAddToken(path) ||
+    /^\/(admin|cart|menu|reserve|account|dish\/\d+|reserve\?date=\d{4}-\d{2}-\d{2}&guests=[1-8]&slot=\d{2}%3A\d{2})$/.test(
+      path,
+    ))
     ? path
     : "/";
 
@@ -135,6 +142,7 @@ function handleError(err, req, res, next) {
 module.exports = {
   cookieOptions,
   safeDestination,
+  pendingCartAddToken,
   loadSession,
   validateRecordId,
   requireUser,

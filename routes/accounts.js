@@ -2,7 +2,12 @@ const { db, queryRows, queryOne } = require("../db");
 const { check } = require("../validation");
 const { validateAccount } = require("../public/account-validation");
 const { renderPage } = require("../restaurant");
-const { cookieOptions, safeDestination } = require("../middleware");
+const { resumeCartAdd } = require("./orders");
+const {
+  cookieOptions,
+  safeDestination,
+  pendingCartAddToken,
+} = require("../middleware");
 const crypto = require("node:crypto");
 const argon = require("#oliva-passwords");
 
@@ -47,35 +52,46 @@ async function signInOrRegister(req, res) {
   if (Object.keys(errors).length) return invalid(errors);
 
   const email = form.email.trim().toLowerCase();
-  let user = await queryOne("select * from users where email=$1", [email]);
+  const existingUser = await queryOne("select * from users where email=$1", [
+    email,
+  ]);
+  const duplicateEmail = {
+    email: "That email is already registered. Sign in to use that account.",
+  };
+  let newPasswordHash;
   if (page === "register") {
-    const duplicate = {
-      email: "That email is already registered. Sign in to use that account.",
-    };
-    if (user) return invalid(duplicate);
-    user = await queryOne(
-      "insert into users(email,name,phone,hash) values($1,$2,$3,$4) on conflict(email) do nothing returning id",
-      [
-        email,
-        form.name.trim(),
-        form.phone.trim(),
-        await argon.hash(form.password),
-      ],
-    );
-    if (!user) return invalid(duplicate);
+    if (existingUser) return invalid(duplicateEmail);
+    newPasswordHash = await argon.hash(form.password);
   } else {
     check(
-      user && (await argon.verify(user.hash, form.password)),
+      existingUser && (await argon.verify(existingUser.hash, form.password)),
       "Email or password is incorrect.",
     );
   }
   const sid = crypto.randomUUID();
-  await db.query("insert into sessions values($1,$2,now()+interval '7 days')", [
-    sid,
-    user.id,
-  ]);
+  const destination = await db.transaction(async (transaction) => {
+    let user = existingUser;
+    if (page === "register") {
+      user = await queryOne(
+        "insert into users(email,name,phone,hash) values($1,$2,$3,$4) on conflict(email) do nothing returning id",
+        [email, form.name.trim(), form.phone.trim(), newPasswordHash],
+        transaction,
+      );
+      if (!user) return null;
+    }
+    const token = pendingCartAddToken(values.next);
+    const next = token
+      ? await resumeCartAdd(transaction, user.id, res.locals.csrf, token)
+      : values.next;
+    await transaction.query(
+      "insert into sessions values($1,$2,now()+interval '7 days')",
+      [sid, user.id],
+    );
+    return next;
+  });
+  if (!destination) return invalid(duplicateEmail);
   res.cookie("oliva_sid", sid, { ...cookieOptions, maxAge: 604800000 });
-  res.redirect(303, safeDestination(form.next));
+  res.redirect(303, destination);
 }
 
 async function logout(req, res) {

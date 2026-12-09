@@ -12,6 +12,10 @@ async function createSchema(transaction) {
     "CREATE TABLE IF NOT EXISTS categories(name text primary key, active boolean default true)",
     "CREATE TABLE IF NOT EXISTS dishes(id serial primary key,name text,category text references categories,description text,price int check(price>=0),photo text,available boolean default true)",
     "CREATE TABLE IF NOT EXISTS cart(uid int references users,dish int references dishes,qty int check(qty between 1 and 99),primary key(uid,dish))",
+    `create table if not exists pending_cart_adds(
+       token text primary key, browser_key text not null, dish int not null references dishes,
+       qty int not null check(qty between 1 and 99), expires timestamptz not null default now()+interval '1 hour')`,
+    "create index if not exists pending_cart_adds_expires on pending_cart_adds(expires)",
     "CREATE TABLE IF NOT EXISTS orders(id serial primary key,uid int references users,items jsonb,total int,status text,created timestamptz default now())",
     "CREATE TABLE IF NOT EXISTS tables(id serial primary key,seats int,active boolean default true)",
     "CREATE TABLE IF NOT EXISTS bookings(id serial primary key,uid int references users,tid int references tables,start_at timestamptz,guests int,status text)",
@@ -73,7 +77,7 @@ async function updateMenu(transaction) {
   }
 }
 
-const schemaVersion = "oliva-schema-v1";
+const schemaVersion = "oliva-schema-v2";
 
 async function init() {
   try {

@@ -654,3 +654,79 @@ test("the staff editors reject invalid fields before updating the catalogue or d
   );
   assert.equal((await admin.get("/admin?tab=orders&id=abc")).status, 400);
 });
+
+test("sign-in keeps a guest's selected quantity and applies the addition once", async () => {
+  const client = session();
+  await client.get("/dish/1");
+  const added = await client.post("/cart/1", { qty: 3 });
+  assert.equal(added.status, 303);
+  const signIn = await client.get(added.location);
+  const next = field(signIn.html, "next");
+  assert.match(next, /^\/cart\?add=[a-f0-9]{32}$/);
+  const credentials = { email: "legacy@example.test", password, next };
+  const rejected = await client.post("/login", {
+    ...credentials,
+    password: "incorrect password",
+  });
+  assert.equal(rejected.status, 400);
+  assert.equal(field(rejected.html, "next"), next);
+  const results = await Promise.all([
+    client.post("/login", credentials),
+    client.post("/login", credentials),
+  ]);
+  assert.ok(results.every((res) => res.status === 303));
+  assert.ok(results.some((res) => res.location === "/cart"));
+  const cart = await client.get("/cart");
+  assert.match(cart.html, /id="qty-1"[^>]*value="3"/);
+  await client.post("/logout", {});
+  const second = await client.post("/cart/1", { qty: 2 });
+  const secondNext = field((await client.get(second.location)).html, "next");
+  assert.equal(
+    (await client.post("/login", { ...credentials, next: secondNext }))
+      .location,
+    "/cart",
+  );
+  assert.match((await client.get("/cart")).html, /id="qty-1"[^>]*value="5"/);
+});
+
+test("registering from a menu quick-add carries the dish through form errors", async () => {
+  const client = session();
+  await client.get("/menu");
+  const add = await client.post("/cart/2", {});
+  const loginPage = await client.get(add.location);
+  const registerPath = loginPage.html.match(
+    /href="(\/register\?next=[^"]+)"/,
+  )[1];
+  const next = field((await client.get(registerPath)).html, "next");
+  const registration = {
+    email: "cart-signup@example.test",
+    password,
+    confirmPassword: password,
+    name: "Cart Guest",
+    phone: "3065550172",
+    next,
+  };
+  const rejected = await client.post("/register", {
+    ...registration,
+    confirmPassword: "mismatch",
+  });
+  assert.equal(rejected.status, 400);
+  assert.equal(field(rejected.html, "next"), next);
+  assert.equal(
+    (await client.post("/register", registration)).location,
+    "/cart",
+  );
+  assert.match((await client.get("/cart")).html, /id="qty-2"[^>]*value="1"/);
+  await client.post("/cart/2", { set: 1, qty: 99 });
+  await client.post("/logout", {});
+  const over = await client.post("/cart/2", { qty: 1 });
+  const returnTo = field((await client.get(over.location)).html, "next");
+  const signedIn = await client.post("/login", {
+    email: registration.email,
+    password,
+    next: returnTo,
+  });
+  const cart = await client.get(signedIn.location);
+  assert.match(cart.html, /up to 99 servings/);
+  assert.match(cart.html, /id="qty-2"[^>]*value="99"/);
+});
